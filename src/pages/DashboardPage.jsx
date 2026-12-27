@@ -12,8 +12,10 @@ import WorkersPage from "./services/WorkersPage.jsx";
 import BusinessesPage from "./services/BusinessesPage.jsx";
 import MarketplacePage from "./services/MarketplacePage.jsx";
 import DoctorsPage from "./services/DoctorsPage.jsx";
+import DiagnosticsPage from "./services/DiagnosticsPage.jsx";
 import HospitalsPage from "./services/HospitalsPage.jsx";
 import HotelsPage from "./services/HotelsPage.jsx";
+import ToursPage from "./services/ToursPage.jsx";
 import RestaurantsPage from "./services/RestaurantsPage.jsx";
 import PropertyPage from "./services/PropertyPage.jsx";
 import EducationPage from "./services/EducationPage.jsx";
@@ -42,13 +44,18 @@ import FoodAdminPage from "./services/FoodAdminPage.jsx";
 import FoodDeliverySettingsPage from "./services/FoodDeliverySettingsPage.jsx";
 import MedicinePaymentSettingsPage from "./services/MedicinePaymentSettingsPage.jsx";
 import { GasDealersPage, GasOrdersPage, GasOverviewPage, GasProductsPage, GasSettingsPage } from "./services/GasDeliveryAdminPage.jsx";
+import GasAccountsPage from "./services/GasAccountsPage.jsx";
+import MarketShoppingAdminPage from "./services/MarketShoppingAdminPage.jsx";
 import RiderAdminPage from "./services/RiderAdminPage.jsx";
 import RiderSettingsPage from "./services/RiderSettingsPage.jsx";
 import SupportSettingsPage from "./services/SupportSettingsPage.jsx";
+import ReferralsPage from "./services/ReferralsPage.jsx";
 import SupportTicketsPage from "./services/SupportTicketsPage.jsx";
+import OrderSupportChatsPage from "./services/OrderSupportChatsPage.jsx";
 import MapSettingsPage from "./services/MapSettingsPage.jsx";
 import AppVersionSettingsPage from "./services/AppVersionSettingsPage.jsx";
 import DeliveryIncomePage from "./services/DeliveryIncomePage.jsx";
+import DeliveryLocationRequestsPage from "./services/DeliveryLocationRequestsPage.jsx";
 import AiSocialAutomationPage from "./services/AiSocialAutomationPage.jsx";
 import AnalyticsPage from "./AnalyticsPage.jsx";
 
@@ -56,6 +63,7 @@ const MODULE_ALIASES = {
   ai_social: "ai-social",
   "ai-social-automation": "ai-social",
   "gas-delivery": "gas-overview",
+  admins: "staff-management",
 };
 
 function normalizeModuleSlug(slug) {
@@ -78,21 +86,26 @@ const DEFAULT_ADMIN_MODULES = [
   { name: "Home Banners", slug: "home-banners", group_name: "Engagement", route: "/admin/home-banners" },
   { name: "Home Services", slug: "home-service-shortcuts", group_name: "Engagement", route: "/admin/home-service-shortcuts" },
   { name: "AI Social Automation", slug: "ai-social", group_name: "Engagement", route: "/admin/ai-social" },
+  { name: "Referral Campaigns", slug: "referrals", group_name: "Engagement", route: "/admin/referrals" },
   { name: "Workers", slug: "workers", group_name: "Services", route: "/admin/workers" },
   { name: "Businesses", slug: "businesses", group_name: "Services", route: "/admin/businesses" },
-  { name: "Marketplace", slug: "marketplace", group_name: "Services", route: "/admin/marketplace" },
+  { name: "পুরাতন জিনিস ক্রয়-বিক্রয়", slug: "marketplace", group_name: "Services", route: "/admin/marketplace" },
   { name: "Jobs", slug: "jobs", group_name: "Services", route: "/admin/jobs" },
   { name: "Doctors", slug: "doctors", group_name: "Services", route: "/admin/doctors" },
+  { name: "ডায়াগনস্টিক সেবা", slug: "diagnostics", group_name: "Services", route: "/admin/diagnostics" },
   { name: "Hospitals", slug: "hospitals", group_name: "Services", route: "/admin/hospitals" },
   { name: "Hotels", slug: "hotels", group_name: "Services", route: "/admin/hotels" },
+  { name: "ট্যুর ও ট্রাভেলস", slug: "tours", group_name: "Services", route: "/admin/tours" },
   { name: "Restaurants", slug: "restaurants", group_name: "Services", route: "/admin/restaurants" },
   { name: "Food Items", slug: "food-items", group_name: "Food Delivery", route: "/admin/food-items" },
   { name: "Food Categories", slug: "food-categories", group_name: "Food Delivery", route: "/admin/food-categories" },
   { name: "Food Banners", slug: "food-banners", group_name: "Food Delivery", route: "/admin/food-banners" },
+  { name: "Food Home Notices", slug: "food-home-notices", group_name: "Food Delivery", route: "/admin/food-home-notices" },
   { name: "Food Orders", slug: "food-orders", group_name: "Food Delivery", route: "/admin/food-orders" },
   { name: "Food Coupons", slug: "food-coupons", group_name: "Food Delivery", route: "/admin/food-coupons" },
   { name: "Food Reviews", slug: "food-reviews", group_name: "Food Delivery", route: "/admin/food-reviews" },
   { name: "Delivery Settings", slug: "food-delivery-settings", group_name: "Food Delivery", route: "/admin/food-delivery-settings" },
+  { name: "Location Links", slug: "delivery-location-links", group_name: "Food Delivery", route: "/admin/delivery-location-links" },
   { name: "Medicine Items", slug: "medicine-items", group_name: "Medicine Delivery", route: "/admin/medicine-items" },
   { name: "Medicine Orders", slug: "medicine-orders", group_name: "Medicine Delivery", route: "/admin/medicine-orders" },
   { name: "Medicine Payments", slug: "medicine-payment-settings", group_name: "Medicine Delivery", route: "/admin/medicine-payment-settings" },
@@ -100,7 +113,9 @@ const DEFAULT_ADMIN_MODULES = [
   { name: "Gas Orders", slug: "gas-orders", group_name: "Gas Delivery", route: "/admin/gas-orders" },
   { name: "Gas Products", slug: "gas-products", group_name: "Gas Delivery", route: "/admin/gas-products" },
   { name: "Gas Dealers", slug: "gas-dealers", group_name: "Gas Delivery", route: "/admin/gas-dealers" },
+  { name: "Gas Accounts", slug: "gas-accounts", group_name: "Gas Delivery", route: "/admin/gas-accounts" },
   { name: "Gas Settings", slug: "gas-settings", group_name: "Gas Delivery", route: "/admin/gas-settings" },
+  { name: "Market Shopping", slug: "market-shopping", group_name: "Market Shopping", route: "/admin/market-shopping" },
   { name: "Rider Management", slug: "riders", group_name: "Rider System", route: "/admin/riders" },
   { name: "Rider Settings", slug: "rider-settings", group_name: "Rider System", route: "/admin/rider-settings" },
   { name: "Income Reconciliation", slug: "delivery-income", group_name: "Finance", route: "/admin/delivery-income" },
@@ -120,6 +135,7 @@ const DEFAULT_ADMIN_MODULES = [
   { name: "Reviews", slug: "reviews", group_name: "Moderation", route: "/admin/reviews" },
   { name: "Reports", slug: "reports", group_name: "Moderation", route: "/admin/reports" },
   { name: "Messages", slug: "messages", group_name: "Moderation", route: "/admin/messages" },
+  { name: "Order Support Chats", slug: "order-support-chats", group_name: "Moderation", route: "/admin/order-support-chats" },
   { name: "Payments", slug: "payments", group_name: "Finance", route: "/admin/payments" },
   { name: "SMS Settings", slug: "sms-settings", group_name: "System", route: "/admin/sms-settings" },
   { name: "Email Settings", slug: "email-settings", group_name: "System", route: "/admin/email-settings" },
@@ -133,7 +149,7 @@ const DEFAULT_ADMIN_MODULES = [
 function mergeAdminModules(apiModules = []) {
   const hidden = new Set(["rider-documents", "rider-wallet", "rider-support-tickets", "rider-ratings", "rider-locations", "gas-delivery"]);
   if (!apiModules.length) {
-    return DEFAULT_ADMIN_MODULES.filter((item) => !hidden.has(item.slug));
+    return DEFAULT_ADMIN_MODULES.filter((item) => ["dashboard", "profile"].includes(item.slug));
   }
   const defaults = new Map(DEFAULT_ADMIN_MODULES.map((item) => [item.slug, item]));
   const merged = apiModules.map((item) => {
@@ -142,12 +158,6 @@ function mergeAdminModules(apiModules = []) {
     }
     return null;
   }).filter(Boolean);
-  const hasGasAccess = apiModules.some((item) => item?.slug === "gas-delivery" || item?.group_name === "Gas Delivery");
-  if (hasGasAccess) {
-    DEFAULT_ADMIN_MODULES
-      .filter((item) => item.group_name === "Gas Delivery" && !merged.some((current) => current.slug === item.slug))
-      .forEach((item) => merged.push(item));
-  }
   return merged;
 }
 
@@ -165,7 +175,7 @@ const MONITORED_COUNTERS = [
   { key: "restaurants", label: "New restaurant", slug: "restaurants", type: "Food" },
   { key: "workers", label: "New worker service", slug: "workers", type: "Service" },
   { key: "businesses", label: "New business", slug: "businesses", type: "Service" },
-  { key: "marketplace_items", label: "New marketplace item", slug: "marketplace", type: "Service" },
+  { key: "marketplace_items", label: "নতুন পুরাতন জিনিসের বিজ্ঞাপন", slug: "marketplace", type: "Service" },
   { key: "jobs", label: "New job post", slug: "jobs", type: "Service" },
   { key: "doctors", label: "New doctor listing", slug: "doctors", type: "Service" },
   { key: "hospitals", label: "New hospital listing", slug: "hospitals", type: "Service" },
@@ -630,6 +640,93 @@ function DataTable({ label, headers, records, selectedIds, setSelectedIds, selec
   );
 }
 
+const STAFF_METRICS = {
+  users: [["Users", "users"], ["New today", "new_users_today"]],
+  workers: [["Workers", "workers"]], businesses: [["Businesses", "businesses"]],
+  marketplace: [["Listings", "marketplace_items"]], jobs: [["Jobs", "jobs"]],
+  doctors: [["Doctors", "doctors"]], hospitals: [["Hospitals", "hospitals"]],
+  hotels: [["Hotels", "hotels"]], restaurants: [["Restaurants", "restaurants"]],
+  property: [["Properties", "properties"]],
+  education: [["Institutes", "education"], ["Teachers", "teachers"], ["Teacher requests", "teacher_requests"], ["Student requests", "student_requests"]],
+  launches: [["Launch routes", "launches"]], blood: [["Donors", "blood_donors"]],
+  courier: [["Couriers", "couriers"]], "car-rental": [["Car rentals", "car_rentals"]],
+  electricity: [["Offices", "electricity_offices"]], emergency: [["Contacts", "emergency_contacts"]],
+  news: [["News", "news"]], notices: [["Notices", "notices"]], updates: [["Updates", "updates"]],
+  "home-banners": [["Active banners", "home_banners_active"]],
+  "home-service-shortcuts": [["Active shortcuts", "home_shortcuts_active"]],
+  "food-items": [["Food items", "food_items"], ["Available", "food_items_available"]],
+  "food-categories": [["Categories", "food_categories"]],
+  "food-coupons": [["Active coupons", "food_coupons_active"]],
+  "food-reviews": [["Reviews", "food_reviews"]],
+  "food-banners": [["Active banners", "food_banners_active"]],
+  "food-orders": [["Orders", "food_orders"], ["Pending", "food_orders_pending"], ["Today", "food_orders_today"]],
+  "medicine-items": [["Medicine items", "medicine_items"]],
+  "medicine-orders": [["Orders", "medicine_orders"], ["Pending", "medicine_orders_pending"]],
+  riders: [["Riders", "riders"], ["Online", "riders_online"]],
+  messages: [["Messages", "messages_total"]], notifications: [["Notifications", "notifications_total"]],
+  reports: [["Pending reports", "reports_pending"]], reviews: [["Reviews", "reviews_total"]],
+  faqs: [["Active FAQs", "faqs_active"]], payments: [["Payments", "payments"]],
+  "sms-settings": [["Failed SMS", "sms_failed"]], analytics: [["Visits today", "visits_today"]],
+};
+
+function StaffDashboardOverview({ modules, stats, onOpen }) {
+  const permitted = modules.filter((item) => !["dashboard", "profile"].includes(item.slug));
+  const groups = permitted.reduce((result, item) => {
+    const group = item.group_name || "Other";
+    (result[group] ||= []).push(item);
+    return result;
+  }, {});
+
+  return (
+    <div className="space-y-7">
+      <div className="rounded-3xl bg-[#171b2a] px-6 py-7 text-white shadow-lg sm:px-8">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#ff8e95]">Staff workspace</p>
+        <h2 className="mt-2 text-2xl font-extrabold">Your dashboard</h2>
+        <p className="mt-2 text-sm text-white/70">Your assigned sections and their current activity, all in one place.</p>
+        <div className="mt-5 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/85">
+          {permitted.length} {permitted.length === 1 ? "section" : "sections"} available
+        </div>
+      </div>
+
+      {permitted.length === 0 && (
+        <div className={`${CARD} p-8 text-sm text-[#6b7280]`}>No sections are assigned to this account yet. Contact an administrator to update your permissions.</div>
+      )}
+
+      {Object.entries(groups).map(([group, items]) => (
+        <section key={group}>
+          <h3 className="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-[#6b7280]">{group}</h3>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map((item) => {
+              const metrics = (STAFF_METRICS[item.slug] || []).filter(([, key]) => stats?.[key] !== undefined);
+              return (
+                <button key={item.slug} type="button" onClick={() => onOpen(item.slug)} className="group rounded-2xl border border-[#e8e9ee] bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-[#ee0012]/40 hover:shadow-lg">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-lg font-extrabold text-[#171b2a]">{item.name}</p>
+                      <p className="mt-1 text-xs text-[#81899a]">{group}</p>
+                    </div>
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fff0f1] text-lg font-bold text-[#dd1725] group-hover:bg-[#ee0012] group-hover:text-white">↗</span>
+                  </div>
+                  {metrics.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {metrics.map(([label, key]) => (
+                        <span key={key} className="rounded-lg bg-[#f7f8fa] px-3 py-2 text-xs font-semibold text-[#5d6678]">
+                          <strong className="mr-1 text-base text-[#171b2a]">{compact(stats[key])}</strong>{label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-5 text-xs font-bold text-[#dd1725]">Open section →</p>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 function DashboardOverview({ stats, recent, onOpen, liveStatus }) {
   const charts = stats?.charts || {};
   const daily = charts.daily_visits || [];
@@ -686,7 +783,7 @@ function DashboardOverview({ stats, recent, onOpen, liveStatus }) {
       items: [
         ["Workers", stats?.workers, "workers"],
         ["Businesses", stats?.businesses, "businesses"],
-        ["Marketplace", stats?.marketplace_items, "marketplace"],
+        ["পুরাতন জিনিস ক্রয়-বিক্রয়", stats?.marketplace_items, "marketplace"],
         ["Jobs", stats?.jobs, "jobs"],
         ["Doctors", stats?.doctors, "doctors"],
         ["Hospitals", stats?.hospitals, "hospitals"],
@@ -849,6 +946,7 @@ function DashboardOverview({ stats, recent, onOpen, liveStatus }) {
 export default function DashboardPage({ token, onLogout }) {
   const [admin, setAdmin] = useState(null);
   const [modules, setModules] = useState([]);
+  const [modulesLoaded, setModulesLoaded] = useState(false);
   const [error, setError] = useState("");
   const [activeModule, setActiveModuleState] = useState(moduleSlugFromPath);
   const activeModuleRef = useRef(activeModule);
@@ -873,6 +971,7 @@ export default function DashboardPage({ token, onLogout }) {
 
   const setActiveModule = (slug) => {
     const next = normalizeModuleSlug(slug);
+    if (modulesLoaded && !modules.some((item) => item.slug === next)) return;
     setActiveModuleState(next);
     const nextPath = next === "dashboard" ? "/admin" : `/admin/${next}`;
     if (window.location.pathname !== nextPath) {
@@ -881,10 +980,17 @@ export default function DashboardPage({ token, onLogout }) {
   };
 
   useEffect(() => {
-    const onPopState = () => setActiveModuleState(moduleSlugFromPath());
+    const onPopState = () => {
+      const next = moduleSlugFromPath();
+      if (modulesLoaded && !modules.some((item) => item.slug === next)) {
+        setActiveModule("dashboard");
+        return;
+      }
+      setActiveModuleState(next);
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [modules, modulesLoaded]);
 
   const unlockAudio = async (force = false) => {
     if (!force && !soundEnabled) return false;
@@ -1120,9 +1226,20 @@ export default function DashboardPage({ token, onLogout }) {
     const loadModules = async () => {
       try {
         const data = await apiRequest("/admin/modules", { token });
-        setModules(mergeAdminModules(data.modules || []));
+        const allowed = mergeAdminModules(data.modules || []);
+        setModules(allowed);
+        const current = moduleSlugFromPath();
+        if (!allowed.some((item) => item.slug === current)) {
+          const fallback = allowed.find((item) => item.slug === "dashboard")?.slug || allowed[0]?.slug || "dashboard";
+          setActiveModuleState(fallback);
+          window.history.replaceState({}, "", fallback === "dashboard" ? "/admin" : `/admin/${fallback}`);
+        }
       } catch (_) {
-        setModules(DEFAULT_ADMIN_MODULES);
+        setModules(DEFAULT_ADMIN_MODULES.filter((item) => ["dashboard", "profile"].includes(item.slug)));
+        setActiveModuleState("dashboard");
+        window.history.replaceState({}, "", "/admin");
+      } finally {
+        setModulesLoaded(true);
       }
     };
     loadModules();
@@ -1130,7 +1247,7 @@ export default function DashboardPage({ token, onLogout }) {
 
   useEffect(() => {
     const fetchModuleData = async () => {
-      if (!admin) {
+      if (!admin || !modulesLoaded || !modules.some((item) => item.slug === activeModule)) {
         return;
       }
       setCoreLoading(true);
@@ -1162,7 +1279,7 @@ export default function DashboardPage({ token, onLogout }) {
       }
     };
     fetchModuleData();
-  }, [activeModule, token, admin, liveVersion]);
+  }, [activeModule, token, admin, modules, modulesLoaded, liveVersion]);
 
   const moduleTitle = useMemo(() => {
     if (activeModule === "users") return "Users";
@@ -1213,8 +1330,10 @@ export default function DashboardPage({ token, onLogout }) {
     businesses: BusinessesPage,
     marketplace: MarketplacePage,
     doctors: DoctorsPage,
+    diagnostics: DiagnosticsPage,
     hospitals: HospitalsPage,
     hotels: HotelsPage,
+    tours: ToursPage,
     restaurants: RestaurantsPage,
     property: PropertyPage,
     education: EducationPage,
@@ -1238,15 +1357,20 @@ export default function DashboardPage({ token, onLogout }) {
     "email-settings": EmailSettingsPage,
     "telegram-settings": TelegramSettingsPage,
     "food-delivery-settings": FoodDeliverySettingsPage,
+    "delivery-location-links": DeliveryLocationRequestsPage,
     "medicine-payment-settings": MedicinePaymentSettingsPage,
     "gas-overview": GasOverviewPage,
     "gas-orders": GasOrdersPage,
     "gas-products": GasProductsPage,
     "gas-dealers": GasDealersPage,
+    "gas-accounts": GasAccountsPage,
     "gas-settings": GasSettingsPage,
+    "market-shopping": MarketShoppingAdminPage,
     "map-settings": MapSettingsPage,
     "support-settings": SupportSettingsPage,
+    referrals: ReferralsPage,
     "support-tickets": SupportTicketsPage,
+    "order-support-chats": OrderSupportChatsPage,
     "app-version-settings": AppVersionSettingsPage,
     "ai-social": AiSocialAutomationPage,
     "delivery-income": DeliveryIncomePage,
@@ -1254,10 +1378,12 @@ export default function DashboardPage({ token, onLogout }) {
     riders: RiderAdminPage,
   };
   const ServiceComponent = servicePageMap[activeModule] || null;
+  const activeAllowed = modulesLoaded && modules.some((item) => item.slug === activeModule);
   const genericResourceModules = [
     "food-items",
     "food-categories",
     "food-banners",
+    "food-home-notices",
     "food-orders",
     "food-coupons",
     "food-reviews",
@@ -1353,8 +1479,10 @@ export default function DashboardPage({ token, onLogout }) {
           />
         </div>
       )}
-      {activeModule === "dashboard" && (
-        <DashboardOverview stats={dashboardStats} recent={dashboardRecent} onOpen={setActiveModule} liveStatus={liveStatus} />
+      {activeModule === "dashboard" && modulesLoaded && admin && (
+        admin.is_super
+          ? <DashboardOverview stats={dashboardStats} recent={dashboardRecent} onOpen={setActiveModule} liveStatus={liveStatus} />
+          : <StaffDashboardOverview modules={modules} stats={dashboardStats} onOpen={setActiveModule} />
       )}
 
       {activeModule === "admins" && (
@@ -1447,7 +1575,7 @@ export default function DashboardPage({ token, onLogout }) {
         />
       )}
 
-      {!ServiceComponent &&
+      {activeAllowed && !ServiceComponent &&
         !["dashboard", "admins", "reports", "reviews"].includes(activeModule) && (
           activeModule?.startsWith("food-") || activeModule?.startsWith("medicine-") ? (
             <FoodAdminPage key={`${activeModule}-${liveVersion}`} token={token} resource={activeModule} />
@@ -1460,7 +1588,7 @@ export default function DashboardPage({ token, onLogout }) {
           )
         )}
 
-      {ServiceComponent && <ServiceComponent key={`${activeModule}-${liveVersion}`} token={token} onUnauthorized={onLogout} />}
+      {ServiceComponent && activeAllowed && <ServiceComponent key={`${activeModule}-${liveVersion}`} token={token} onUnauthorized={onLogout} />}
     </DashboardLayout>
   );
 }

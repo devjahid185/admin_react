@@ -3,6 +3,7 @@ import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
 import { apiRequest } from "../../lib/api.js";
 import { formatDateTime } from "../../lib/formatters.js";
+import PhoneSmsGatewayPanel from "./PhoneSmsGatewayPanel.jsx";
 
 const defaultForm = {
   is_enabled: false,
@@ -106,6 +107,7 @@ export default function SmsSettingsPage({ token, onUnauthorized }) {
 
   return (
     <div className="space-y-5">
+      <PhoneSmsGatewayPanel token={token} />
       {error && <div className="rounded-[14px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       <div className="grid gap-4 lg:grid-cols-[1.4fr,0.8fr]">
         <form onSubmit={save} className="rounded-[16px] border border-[#dfe6ef] bg-white shadow-sm p-5">

@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Hind Siliguri";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/HindSiliguri-Regular.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Hind Siliguri";
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+  src: url("/fonts/HindSiliguri-Bold.ttf") format("truetype");
+}
+
+body, button, input, select, textarea {
+  font-family: "Inter", "Hind Siliguri", system-ui, sans-serif;
+}

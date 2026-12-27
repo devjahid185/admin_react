@@ -12,6 +12,11 @@ const emptyForm = {
   title: "",
   description: "",
   price: 0,
+  condition: "new",
+  brand: "",
+  model: "",
+  negotiable: false,
+  delivery: "",
   location: "",
   status: "active",
 };
@@ -83,6 +88,11 @@ export default function MarketplacePage({ token }) {
       title: item.title || "",
       description: item.description || "",
       price: item.price ?? 0,
+      condition: item.condition || "new",
+      brand: item.brand || "",
+      model: item.model || "",
+      negotiable: Boolean(item.negotiable),
+      delivery: item.delivery || "",
       location: item.location || "",
       status: item.status || "active",
     });
@@ -97,6 +107,11 @@ export default function MarketplacePage({ token }) {
       title: form.title,
       description: form.description || null,
       price: Number(form.price) || 0,
+      condition: form.condition || null,
+      brand: form.brand.trim() || null,
+      model: form.model.trim() || null,
+      negotiable: Boolean(form.negotiable),
+      delivery: form.delivery.trim() || null,
       location: form.location || null,
       status: form.status,
     };
@@ -190,6 +205,7 @@ export default function MarketplacePage({ token }) {
               <th className="text-left px-3 py-2 md:px-4">ID</th>
               <th className="text-left px-3 py-2 md:px-4">Title</th>
               <th className="text-left px-3 py-2 md:px-4">Category</th>
+              <th className="text-left px-3 py-2 md:px-4">Condition</th>
               <th className="text-left px-3 py-2 md:px-4">Price</th>
               <th className="text-left px-3 py-2 md:px-4">Location</th>
               <th className="text-left px-3 py-2 md:px-4">Status</th>
@@ -210,6 +226,7 @@ export default function MarketplacePage({ token }) {
                 <td className="px-3 py-2 md:px-4">{item.id}</td>
                 <td className="px-3 py-2 md:px-4">{item.title}</td>
                 <td className="px-3 py-2 md:px-4">{item.category_id}</td>
+                <td className="px-3 py-2 md:px-4">{item.condition === "used" ? "Used" : "New"}</td>
                 <td className="px-3 py-2 md:px-4">{item.price}</td>
                 <td className="px-3 py-2 md:px-4">{item.location || "-"}</td>
                 <td className="px-3 py-2 md:px-4">{item.status}</td>
@@ -227,7 +244,7 @@ export default function MarketplacePage({ token }) {
             ))}
             {!records.length && (
               <tr>
-                <td className="px-4 py-4 text-[#64748b]" colSpan={8}>
+                <td className="px-4 py-4 text-[#64748b]" colSpan={9}>
                   {loading ? "Loading..." : "No items found."}
                 </td>
               </tr>
@@ -296,6 +313,29 @@ export default function MarketplacePage({ token }) {
                   onChange={(e) => setForm({ ...form, price: e.target.value })}
                 />
               </div>
+              <div>
+                <label className="text-xs text-[#64748b]">Condition</label>
+                <select className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm" value={form.condition} onChange={(e) => setForm({ ...form, condition: e.target.value })}>
+                  <option value="new">New</option>
+                  <option value="used">Used</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-[#64748b]">Brand</label>
+                <input className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm" value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} placeholder="e.g. Samsung" />
+              </div>
+              <div>
+                <label className="text-xs text-[#64748b]">Model</label>
+                <input className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm" value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="e.g. Galaxy A55" />
+              </div>
+              <div>
+                <label className="text-xs text-[#64748b]">Delivery note</label>
+                <input className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm" value={form.delivery} onChange={(e) => setForm({ ...form, delivery: e.target.value })} placeholder="Pickup / delivery details" />
+              </div>
+              <label className="flex items-center gap-2 pt-5 text-sm font-medium text-[#334155]">
+                <input type="checkbox" checked={form.negotiable} onChange={(e) => setForm({ ...form, negotiable: e.target.checked })} />
+                Price negotiable
+              </label>
               <div>
                 <label className="text-xs text-[#64748b]">Location</label>
                 <input

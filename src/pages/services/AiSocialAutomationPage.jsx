@@ -7,6 +7,9 @@ import { bdDateTimeInputToIso, toBdDateTimeInput } from "../../lib/formatters.js
 const defaultSettings = {
   is_enabled: false,
   approval_required: true,
+  auto_draft_enabled: true,
+  auto_generate_image: true,
+  auto_drafts_per_day: 5,
   openai_api_key: "",
   openai_text_model: "gpt-4.1-mini",
   openai_image_model: "gpt-image-1",
@@ -104,7 +107,7 @@ export default function AiSocialAutomationPage({ token, onUnauthorized }) {
     );
     return {
       total: posts.length,
-      drafts: counts.draft || 0,
+      drafts: (counts.draft || 0) + (counts.generated || 0) + (counts.scheduled || 0),
       approved: counts.approved || 0,
       published: counts.published || 0,
       failed: counts.failed || 0,
@@ -367,6 +370,33 @@ export default function AiSocialAutomationPage({ token, onUnauthorized }) {
                 placeholder={meta?.has_openai_api_key ? "Leave blank to keep saved key" : "sk-..."}
               />
               <Input label="Daily post limit" type="number" value={settings.daily_post_limit} onChange={(e) => update("daily_post_limit", Number(e.target.value))} />
+
+              <div className="md:col-span-2 rounded-2xl border border-[#ee0012]/15 bg-[#fff7f7] p-4">
+                <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+                  <div>
+                    <p className="text-sm font-black text-[#111]">AI approval queue</p>
+                    <p className="mt-1 text-xs font-semibold leading-5 text-[#6b7280]">
+                      AI নিজে post, image ও সময় প্রস্তুত করবে। আপনার approval ছাড়া Facebook-এ publish হবে না।
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-[#ee0012] shadow-sm">
+                    {(meta?.auto_schedule_preview || ["19:00"]).join(" · ")} BD time
+                  </span>
+                </div>
+                <div className="mt-4 grid gap-3 md:grid-cols-2">
+                  <Toggle label="Auto-prepare drafts" checked={settings.auto_draft_enabled} onChange={(value) => update("auto_draft_enabled", value)} />
+                  <Toggle label="Approval required" checked={settings.approval_required} onChange={(value) => update("approval_required", value)} />
+                  <Toggle label="Generate image when missing" checked={settings.auto_generate_image} onChange={(value) => update("auto_generate_image", value)} />
+                  <Input
+                    label="AI drafts per day (1-5)"
+                    type="number"
+                    min="1"
+                    max="5"
+                    value={settings.auto_drafts_per_day}
+                    onChange={(e) => update("auto_drafts_per_day", Math.max(1, Math.min(5, Number(e.target.value) || 1)))}
+                  />
+                </div>
+              </div>
 
               <div className="md:col-span-2 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4">
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -789,12 +819,31 @@ function PostCard({ post, busy, onSave, onAction, delay = 0 }) {
           <Button variant="ghost" type="button" onClick={() => onAction(post, "image")} disabled={busy === `image-${post.id}`}>
             Image
           </Button>
-          <Button variant="ghost" type="button" onClick={() => onAction(post, "approve")} disabled={busy === `approve-${post.id}`}>
-            Approve
-          </Button>
-          <Button type="button" onClick={() => onAction(post, "publish")} disabled={busy === `publish-${post.id}`}>
-            Publish now
-          </Button>
+          {!post.approved_at && post.status !== "published" && (
+            <>
+              <Button variant="ghost" type="button" onClick={() => onAction(post, "approve")} disabled={busy === `approve-${post.id}`}>
+                Approve for schedule
+              </Button>
+              <Button type="button" onClick={() => onAction(post, "approve-publish")} disabled={busy === `approve-publish-${post.id}`}>
+                Approve & Publish now
+              </Button>
+            </>
+          )}
+          {post.approved_at && post.status !== "published" && (
+            <Button type="button" onClick={() => onAction(post, "publish")} disabled={busy === `publish-${post.id}`}>
+              Publish now
+            </Button>
+          )}
+          {post.platform_permalink_url && (
+            <a
+              href={post.platform_permalink_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-xl bg-[#1877f2] px-4 py-2.5 text-sm font-black text-white transition hover:bg-[#0f66da]"
+            >
+              Open on Facebook
+            </a>
+          )}
         </div>
       </div>
     </div>

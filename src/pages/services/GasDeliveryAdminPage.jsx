@@ -2,20 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest, apiUpload } from "../../lib/api.js";
 import { formatDateTime } from "../../lib/formatters.js";
 
-const statuses = ["pending", "accepted", "preparing", "picked_up", "on_the_way", "delivered", "cancelled", "rejected"];
+const statuses = ["payment_pending", "pending", "accepted", "preparing", "picked_up", "on_the_way", "delivered", "cancelled", "rejected"];
 const FLOW = ["pending", "accepted", "preparing", "picked_up", "on_the_way", "delivered"];
 const TERMINAL = ["delivered", "cancelled", "rejected"];
 const PAYMENT_STATUSES = ["unpaid", "paid", "failed", "refunded"];
 const money = (v) => `৳${Number(v || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
 const emptyDealer = { name: "", phone: "", email: "", address: "", lat: "", lng: "", trade_license: "", status: "active", is_verified: true, delivery_available: true };
-const emptyProduct = { gas_dealer_id: "", brand: "", name: "", weight_kg: "12", new_cylinder_price: "", refill_price: "", security_deposit: "0", new_stock: "0", refill_stock: "0", description: "", is_available: true, is_promoted: false, sort_order: "0" };
-const defaultSettings = { is_enabled: true, fixed_delivery_fee: 40, free_delivery_min_order: "", emergency_fee: 50, max_delivery_distance_km: "", cod_enabled: true, bkash_enabled: false, nagad_enabled: false, bkash_number: "", nagad_number: "", delivery_slots: ["সকাল ৮টা - ১১টা", "দুপুর ১১টা - ৩টা", "বিকাল ৩টা - ৭টা", "সন্ধ্যা ৭টা - রাত ১০টা"], safety_notice: "", service_notice: "" };
+const emptyProduct = { gas_dealer_id: "", brand: "", name: "", weight_kg: "12", new_cylinder_price: "", new_unit_cost: "0", refill_price: "", refill_unit_cost: "0", security_deposit: "0", new_stock: "0", refill_stock: "0", description: "", is_available: true, is_promoted: false, sort_order: "0" };
+const emptyExpense = () => ({ gas_expense_category_id: "", gas_order_id: "", spent_on: new Date().toISOString().slice(0, 10), title: "", amount: "", payment_method: "cash", reference_no: "", note: "" });
+const defaultSettings = { is_enabled: true, fixed_delivery_fee: 40, free_delivery_min_order: "", emergency_fee: 50, max_delivery_distance_km: "", cod_enabled: true, bkash_enabled: false, nagad_enabled: false, bkash_number: "", nagad_number: "", bkash_tokenized_enabled: false, bkash_tokenized_sandbox: true, bkash_tokenized_title: "bKash Checkout", bkash_tokenized_base_url: "https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout", bkash_tokenized_instructions: "bKash-এর নিরাপদ checkout page-এ পেমেন্ট সম্পন্ন করুন।", bkash_tokenized_app_key: "", bkash_tokenized_app_secret: "", bkash_tokenized_username: "", bkash_tokenized_password: "", bkash_tokenized_credentials_ready: false, bkash_tokenized_callback_url: "", delivery_slots: ["সকাল ৮টা - ১১টা", "দুপুর ১১টা - ৩টা", "বিকাল ৩টা - ৭টা", "সন্ধ্যা ৭টা - রাত ১০টা"], safety_notice: "", service_notice: "" };
 
 const TITLES = {
   dashboard: ["Gas delivery", "Overview", "Live snapshot of orders, revenue and stock."],
   orders: ["Gas delivery", "Orders", "Track, assign and fulfil cylinder orders."],
   products: ["Gas delivery", "Products", "Cylinders, prices and stock by dealer."],
   dealers: ["Gas delivery", "Dealers", "Verified suppliers who fulfil the orders."],
+  accounts: ["Gas delivery", "Accounts", "Profit, loss, delivery cost and current stock value."],
   settings: ["Gas delivery", "Settings", "Fees, payments, slots and customer notices."],
 };
 
@@ -476,6 +478,10 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [dashboard, setDashboard] = useState({ summary: {}, recent_orders: [], low_stock_products: [] });
+  const [accounts, setAccounts] = useState({ summary: {}, categories: [], expenses: [], delivery_profit: [] });
+  const [accountMonth, setAccountMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [expenseDraft, setExpenseDraft] = useState(emptyExpense);
+  const [categoryName, setCategoryName] = useState("");
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [search, setSearch] = useState("");
@@ -522,6 +528,10 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
         const next = { ...defaultSettings, ...(data.settings || {}) };
         setSettings(next);
         setSavedSettings(JSON.stringify(next));
+      } else if (tab === "accounts") {
+        const month = over.month !== undefined ? over.month : accountMonth;
+        const data = await apiRequest(`/admin/gas/accounts?month=${encodeURIComponent(month)}`, { token });
+        setAccounts(data);
       } else if (tab === "settings") {
         const data = await apiRequest("/admin/gas/settings", { token });
         const next = { ...defaultSettings, ...(data.settings || {}) };
@@ -645,6 +655,52 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
     }
   };
 
+  const saveExpense = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await apiRequest("/admin/gas/expenses", {
+        method: "POST", token,
+        body: {
+          ...expenseDraft,
+          gas_expense_category_id: expenseDraft.gas_expense_category_id || null,
+          gas_order_id: expenseDraft.gas_order_id || null,
+          payment_method: expenseDraft.payment_method || null,
+          reference_no: expenseDraft.reference_no || null,
+          note: expenseDraft.note || null,
+        },
+      });
+      setExpenseDraft(emptyExpense());
+      await load(1, { month: accountMonth });
+      notify("Expense saved in accounts");
+    } catch (e2) {
+      notify(e2.message || "Could not save expense", true);
+    } finally { setSaving(false); }
+  };
+
+  const addExpenseCategory = async () => {
+    const name = categoryName.trim();
+    if (!name) return;
+    setSaving(true);
+    try {
+      await apiRequest("/admin/gas/expense-categories", { method: "POST", token, body: { name } });
+      setCategoryName("");
+      await load(1, { month: accountMonth });
+      notify("Expense category added");
+    } catch (e) {
+      notify(e.message || "Could not add category", true);
+    } finally { setSaving(false); }
+  };
+
+  const deleteExpense = async (id) => {
+    if (!window.confirm("Delete this expense record?")) return;
+    try {
+      await apiRequest(`/admin/gas/expenses/${id}`, { method: "DELETE", token });
+      await load(1, { month: accountMonth });
+      notify("Expense deleted");
+    } catch (e) { notify(e.message || "Could not delete expense", true); }
+  };
+
   const dirty = JSON.stringify(settings) !== savedSettings;
   const s = dashboard.summary || {};
   const sum = Number(s.orders_pending || 0) + Number(s.orders_active || 0) + Number(s.orders_delivered || 0);
@@ -760,6 +816,81 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
         </>
       ) : null}
 
+      {/* ------------------------------------------------------ accounts */}
+      {tab === "accounts" && loading ? <Skeleton rows={8} /> : null}
+      {tab === "accounts" && !loading ? (
+        <>
+          <section className="gx-card gx-reveal">
+            <div className="gx-card-h">
+              <div><h3>Monthly profit and loss</h3><p>Only delivered orders are counted as sales. Product cost and every saved expense are deducted.</p></div>
+              <label className="gx-field" style={{ minWidth: 170 }}><span>Report month</span><input className="gx-in" type="month" value={accountMonth} onChange={(e) => { setAccountMonth(e.target.value); load(1, { month: e.target.value }); }} /></label>
+            </div>
+            <div className="gx-card-b">
+              <div className="gx-kpis">
+                <Kpi index={0} icon="check" label="Delivered sales" value={accounts.summary?.revenue || 0} format={money} note={`${accounts.summary?.delivered_orders || 0} completed deliveries`} tone="solid" />
+                <Kpi index={1} icon="box" label="Gas cost (COGS)" value={accounts.summary?.product_cost || 0} format={money} note="Cost snapshot from each delivery" tone="warn" />
+                <Kpi index={2} icon="truck" label="Delivery costs" value={accounts.summary?.direct_expense || 0} format={money} note="Expenses linked to a delivery" tone="red" />
+                <Kpi index={3} icon="note" label="General expenses" value={accounts.summary?.general_expense || 0} format={money} note="All other monthly costs" tone="warn" />
+                <Kpi index={4} icon="wallet" label="Net profit" value={accounts.summary?.net_profit || 0} format={money} note="Sales − gas cost − all expenses" tone={Number(accounts.summary?.net_profit || 0) >= 0 ? "ok" : "red"} />
+                <Kpi index={5} icon="box" label="Current stock value" value={accounts.summary?.stock_value || 0} format={money} note="Available cylinder stock at purchase cost" tone="slate" />
+              </div>
+              {Number(accounts.summary?.orders_missing_cost || 0) > 0 ? <div className="gx-alert" style={{ marginTop: 16 }}><span>{accounts.summary.orders_missing_cost} delivered order has no gas purchase cost snapshot. Set new/refill purchase cost in Gas Products for accurate future profit.</span></div> : null}
+            </div>
+          </section>
+
+          <div className="gx-sgrid">
+            <section className="gx-card gx-reveal" style={{ "--d": 1 }}>
+              <div className="gx-card-h"><div><h3>Add an expense</h3><p>Record every cost, including rider payment, fuel, rent or a delivery-specific cost.</p></div></div>
+              <form className="gx-card-b" onSubmit={saveExpense} style={{ display: "grid", gap: 12 }}>
+                <div className="gx-grid2">
+                  <TextInput label="Expense title" required value={expenseDraft.title} onChange={(v) => setExpenseDraft({ ...expenseDraft, title: v })} />
+                  <TextInput label="Amount (৳)" required type="number" min="0.01" step="0.01" value={expenseDraft.amount} onChange={(v) => setExpenseDraft({ ...expenseDraft, amount: v })} />
+                  <TextInput label="Date" required type="date" value={expenseDraft.spent_on} onChange={(v) => setExpenseDraft({ ...expenseDraft, spent_on: v })} />
+                  <SelectField label="Expense category" value={expenseDraft.gas_expense_category_id} onChange={(v) => setExpenseDraft({ ...expenseDraft, gas_expense_category_id: v })}>
+                    <option value="">Choose category</option>
+                    {(accounts.categories || []).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </SelectField>
+                  <SelectField label="Link to delivery (optional)" value={expenseDraft.gas_order_id} onChange={(v) => setExpenseDraft({ ...expenseDraft, gas_order_id: v })}>
+                    <option value="">General expense</option>
+                    {(accounts.delivery_profit || []).map((order) => <option key={order.id} value={order.id}>{order.order_no} · {money(order.revenue)}</option>)}
+                  </SelectField>
+                  <SelectField label="Paid by" value={expenseDraft.payment_method} onChange={(v) => setExpenseDraft({ ...expenseDraft, payment_method: v })}>
+                    <option value="cash">Cash</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option><option value="other">Other</option>
+                  </SelectField>
+                </div>
+                <TextInput label="Reference / transaction no. (optional)" value={expenseDraft.reference_no} onChange={(v) => setExpenseDraft({ ...expenseDraft, reference_no: v })} />
+                <label className="gx-field"><span>Internal note (optional)</span><textarea className="gx-in" value={expenseDraft.note} onChange={(e) => setExpenseDraft({ ...expenseDraft, note: e.target.value })} /></label>
+                <button className="gx-btn is-red" type="submit" disabled={saving}>{saving ? "Saving..." : "Save expense"}</button>
+              </form>
+            </section>
+
+            <section className="gx-card gx-reveal" style={{ "--d": 2 }}>
+              <div className="gx-card-h"><div><h3>Expense categories</h3><p>Create your own heads of cost for clean monthly reports.</p></div></div>
+              <div className="gx-card-b" style={{ display: "grid", gap: 12 }}>
+                <div className="gx-slot"><input className="gx-in" value={categoryName} placeholder="e.g. Warehouse rent" onChange={(e) => setCategoryName(e.target.value)} /><button type="button" className="gx-btn is-red" disabled={saving || !categoryName.trim()} onClick={addExpenseCategory}><Icon name="plus" size={15} /> Add</button></div>
+                <div className="gx-chips">{(accounts.categories || []).map((category) => <span className="gx-chip is-on" key={category.id}>{category.name}</span>)}</div>
+                <div className="gx-slot" style={{ display: "block" }}><b>How the report works</b><small style={{ display: "block", marginTop: 6 }}>Net profit = delivered sales − gas purchase cost − delivery-specific costs − general expenses. Current stock value is shown separately, so unsold gas is not treated as a loss.</small></div>
+              </div>
+            </section>
+          </div>
+
+          <div className="gx-sgrid">
+            <section className="gx-card gx-reveal" style={{ "--d": 3, overflow: "hidden" }}>
+              <div className="gx-card-h"><div><h3>Delivery-wise profit / loss</h3><p>Each completed delivery after its product and direct costs.</p></div></div>
+              <div className="gx-tw"><table className="gx-table" style={{ minWidth: 700 }}><thead><tr><th>Order</th><th>Delivered</th><th className="gx-r">Sales</th><th className="gx-r">Gas cost</th><th className="gx-r">Direct cost</th><th className="gx-r">Profit / loss</th></tr></thead><tbody>
+                {(accounts.delivery_profit || []).length ? accounts.delivery_profit.map((row, i) => <tr key={row.id} style={{ "--i": i }}><td><b>{row.order_no}</b><small>{row.dealer || "-"}</small></td><td>{row.delivered_at ? formatDateTime(row.delivered_at) : "-"}</td><td className="gx-r">{money(row.revenue)}</td><td className="gx-r">{money(row.product_cost)}</td><td className="gx-r">{money(row.direct_expense)}</td><td className="gx-r"><b style={{ color: Number(row.profit) >= 0 ? "var(--ok)" : "var(--red)" }}>{money(row.profit)}</b></td></tr>) : <tr><td colSpan={6}><Empty icon="bag">No delivered order in this month</Empty></td></tr>}
+              </tbody></table></div>
+            </section>
+            <section className="gx-card gx-reveal" style={{ "--d": 4, overflow: "hidden" }}>
+              <div className="gx-card-h"><div><h3>Expense register</h3><p>Every recorded taka of cost for this month.</p></div></div>
+              <div className="gx-tw"><table className="gx-table" style={{ minWidth: 620 }}><thead><tr><th>Date</th><th>Expense</th><th>Category</th><th>Order</th><th className="gx-r">Amount</th><th /></tr></thead><tbody>
+                {(accounts.expenses || []).length ? accounts.expenses.map((row, i) => <tr key={row.id} style={{ "--i": i }}><td>{row.spent_on}</td><td><b>{row.title}</b><small>{row.reference_no || row.payment_method || ""}</small></td><td>{row.category?.name || "Uncategorized"}</td><td>{row.order?.order_no || "General"}</td><td className="gx-r"><b>{money(row.amount)}</b></td><td><button type="button" className="gx-btn is-sm is-icon is-danger" aria-label="Delete expense" onClick={() => deleteExpense(row.id)}><Icon name="trash" size={14} /></button></td></tr>) : <tr><td colSpan={6}><Empty icon="wallet">No expense recorded for this month</Empty></td></tr>}
+              </tbody></table></div>
+            </section>
+          </div>
+        </>
+      ) : null}
+
       {/* ------------------------------------------------ list sections */}
       {["orders", "products", "dealers"].includes(tab) ? (
         <section className="gx-card gx-reveal" style={{ "--d": 1, overflow: "hidden" }}>
@@ -826,6 +957,10 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
                     <div className="gx-prices">
                       <div><small>New</small><b>{money(row.new_cylinder_price)}</b></div>
                       <div><small>Refill</small><b>{money(row.refill_price)}</b></div>
+                    </div>
+                    <div className="gx-prices" style={{ marginTop: 8 }}>
+                      <div><small>New purchase cost</small><b>{money(row.new_unit_cost)}</b></div>
+                      <div><small>Refill purchase cost</small><b>{money(row.refill_unit_cost)}</b></div>
                     </div>
                     <div className="gx-stock">
                       <StockRow label="New" value={row.new_stock} />
@@ -898,8 +1033,22 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
 
             <Panel index={1} title="Payments">
               <div style={{ display: "grid", gap: 12 }}>
-                <Switch label="Manual bKash" hint="Customers send money and enter TrxID" checked={settings.bkash_enabled} onChange={(v) => setSettings({ ...settings, bkash_enabled: v })} />
-                {settings.bkash_enabled ? <div className="gx-slot"><div style={{ flex: 1 }}><TextInput label="bKash number" value={settings.bkash_number || ""} onChange={(v) => setSettings({ ...settings, bkash_number: v })} /></div></div> : null}
+                <Switch label="bKash Tokenized Checkout" hint="Customer pays securely inside the app" checked={settings.bkash_tokenized_enabled} onChange={(v) => setSettings({ ...settings, bkash_tokenized_enabled: v })} />
+                <Switch label="Sandbox mode" hint="Use sandbox while testing; turn off for production" checked={settings.bkash_tokenized_sandbox} onChange={(v) => setSettings({ ...settings, bkash_tokenized_sandbox: v, bkash_tokenized_base_url: v ? "https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout" : "https://tokenized.pay.bka.sh/v1.2.0-beta/tokenized/checkout" })} />
+                <TextInput label="Checkout display title" value={settings.bkash_tokenized_title || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_title: v })} />
+                <TextInput label="bKash base URL" value={settings.bkash_tokenized_base_url || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_base_url: v })} />
+                <TextArea label="Customer instructions" value={settings.bkash_tokenized_instructions || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_instructions: v })} />
+                <div className="gx-slot" style={{ padding: 12, display: "grid", gap: 8 }}>
+                  <strong>{settings.bkash_tokenized_credentials_ready ? "Credentials saved" : "Credentials required"}</strong>
+                  <small>Leave a credential blank to keep the currently saved value.</small>
+                  <small>Callback URL: {settings.bkash_tokenized_callback_url || "Generated by server"}</small>
+                </div>
+                <div className="gx-grid2">
+                  <TextInput label="App Key" value={settings.bkash_tokenized_app_key || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_app_key: v })} />
+                  <TextInput label="App Secret" type="password" value={settings.bkash_tokenized_app_secret || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_app_secret: v })} />
+                  <TextInput label="Username" value={settings.bkash_tokenized_username || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_username: v })} />
+                  <TextInput label="Password" type="password" value={settings.bkash_tokenized_password || ""} onChange={(v) => setSettings({ ...settings, bkash_tokenized_password: v })} />
+                </div>
                 <Switch label="Manual Nagad" hint="Customers send money and enter TrxID" checked={settings.nagad_enabled} onChange={(v) => setSettings({ ...settings, nagad_enabled: v })} />
                 {settings.nagad_enabled ? <div className="gx-slot"><div style={{ flex: 1 }}><TextInput label="Nagad number" value={settings.nagad_number || ""} onChange={(v) => setSettings({ ...settings, nagad_number: v })} /></div></div> : null}
               </div>
@@ -987,6 +1136,8 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
                     <div className="gx-grid2">
                       <TextInput label="New cylinder price" type="number" required value={editing.new_cylinder_price} onChange={(v) => setEditing({ ...editing, new_cylinder_price: v })} />
                       <TextInput label="Refill price" type="number" required value={editing.refill_price} onChange={(v) => setEditing({ ...editing, refill_price: v })} />
+                      <TextInput label="New cylinder purchase cost" type="number" required value={editing.new_unit_cost} onChange={(v) => setEditing({ ...editing, new_unit_cost: v })} />
+                      <TextInput label="Refill purchase cost" type="number" required value={editing.refill_unit_cost} onChange={(v) => setEditing({ ...editing, refill_unit_cost: v })} />
                       <TextInput label="Security deposit" type="number" value={editing.security_deposit} onChange={(v) => setEditing({ ...editing, security_deposit: v })} />
                       <TextInput label="Sort order" type="number" value={editing.sort_order} onChange={(v) => setEditing({ ...editing, sort_order: v })} />
                     </div>
@@ -1125,4 +1276,5 @@ export function GasOverviewPage(props) { return <GasDeliveryAdminPage {...props}
 export function GasOrdersPage(props) { return <GasDeliveryAdminPage {...props} section="orders" />; }
 export function GasProductsPage(props) { return <GasDeliveryAdminPage {...props} section="products" />; }
 export function GasDealersPage(props) { return <GasDeliveryAdminPage {...props} section="dealers" />; }
+export function GasAccountsPage(props) { return <GasDeliveryAdminPage {...props} section="accounts" />; }
 export function GasSettingsPage(props) { return <GasDeliveryAdminPage {...props} section="settings" />; }

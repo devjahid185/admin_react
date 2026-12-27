@@ -6,11 +6,17 @@ import ResourceSelect from "../../components/ResourceSelect.jsx";
 import UserSelect from "../../components/UserSelect.jsx";
 import { apiRequest, apiUpload } from "../../lib/api.js";
 import { bdDateTimeInputToIso, toBdDateTimeInput } from "../../lib/formatters.js";
+import { loadGoogleMaps } from "../../lib/googleMaps.js";
 
 const DEFAULT_MAP_CENTER = { lat: 22.6859, lng: 90.6482 };
-const GOOGLE_MAPS_WEB_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_WEB_API_KEY || "";
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const FOOD_SERVICE_AREAS = [
+  { value: "bhola-sadar", label: "Bhola Sadar (বর্তমান সব restaurant)" },
+  { value: "bangla-bazar", label: "Bangla Bazar" },
+  { value: "borhanuddin", label: "Borhanuddin" },
+  { value: "charfasson", label: "Charfasson Area" },
+];
 
 const emptyForm = {
   user_id: "",
@@ -20,6 +26,7 @@ const emptyForm = {
   name: "",
   description: "",
   address: "",
+  food_service_area: "bhola-sadar",
   lat: "",
   lng: "",
   phone: "",
@@ -135,21 +142,6 @@ function googleEmbedUrl(lat, lng) {
   const safeLat = numberOrNull(lat) ?? DEFAULT_MAP_CENTER.lat;
   const safeLng = numberOrNull(lng) ?? DEFAULT_MAP_CENTER.lng;
   return `https://maps.google.com/maps?q=${safeLat},${safeLng}&z=16&output=embed`;
-}
-
-function loadGoogleMaps() {
-  if (window.google?.maps) return Promise.resolve(window.google.maps);
-  if (!GOOGLE_MAPS_WEB_API_KEY) return Promise.reject(new Error("Google Maps API key missing."));
-  if (window.__googleMapsLoading) return window.__googleMapsLoading;
-  window.__googleMapsLoading = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_WEB_API_KEY}`;
-    script.async = true;
-    script.onload = () => resolve(window.google.maps);
-    script.onerror = () => reject(new Error("Google map could not be loaded."));
-    document.body.appendChild(script);
-  });
-  return window.__googleMapsLoading;
 }
 
 function RestaurantLocationPicker({ lat, lng, address, onChange }) {
@@ -377,6 +369,7 @@ export default function RestaurantsPage({ token }) {
       name: r.name || "",
       description: r.description || "",
       address: r.address || "",
+      food_service_area: r.food_service_area || "bhola-sadar",
       lat: r.lat ?? "",
       lng: r.lng ?? "",
       phone: r.phone || "",
@@ -502,6 +495,7 @@ export default function RestaurantsPage({ token }) {
       name: form.name,
       description: form.description || null,
       address: form.address || null,
+      food_service_area: form.food_service_area || "bhola-sadar",
       lat: form.lat === "" || form.lat === null ? null : Number(form.lat),
       lng: form.lng === "" || form.lng === null ? null : Number(form.lng),
       phone: form.phone || null,
@@ -863,6 +857,17 @@ export default function RestaurantsPage({ token }) {
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
                 />
+              </div>
+              <div className="md:col-span-2 rounded-[14px] border border-[#dfe6ef] bg-[#fffaf5] p-3">
+                <label className="text-xs font-bold text-[#64748b]">Food delivery service area</label>
+                <select
+                  className="mt-1 w-full rounded-[12px] border border-[#dfe6ef] bg-white px-3 py-2 text-sm font-semibold text-[#24324a]"
+                  value={form.food_service_area}
+                  onChange={(e) => setForm({ ...form, food_service_area: e.target.value })}
+                >
+                  {FOOD_SERVICE_AREAS.map((area) => <option key={area.value} value={area.value}>{area.label}</option>)}
+                </select>
+                <p className="mt-1.5 text-xs leading-5 text-[#64748b]">This restaurant and its menu will appear only when customers select this delivery area in the app.</p>
               </div>
               <RestaurantLocationPicker
                 lat={form.lat}

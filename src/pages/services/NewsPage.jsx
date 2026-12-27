@@ -11,6 +11,7 @@ const emptyForm = {
   image: "",
   content: "",
   author: "",
+  launch_url: "",
 };
 
 const slugify = (value) =>
@@ -87,6 +88,7 @@ export default function NewsPage({ token }) {
       image: n.image || "",
       content: n.content || "",
       author: n.author || "",
+      launch_url: n.launch_url || "",
     });
     setFieldErrors({});
     setFormSlug(n.slug || "");
@@ -155,6 +157,7 @@ export default function NewsPage({ token }) {
       image: form.image || null,
       content: form.content,
       author: form.author || null,
+      launch_url: form.launch_url.trim() || null,
     };
     try {
       if (mode === "create") {
@@ -273,6 +276,7 @@ export default function NewsPage({ token }) {
               <th className="text-left px-3 py-2 md:px-4">Title</th>
               <th className="text-left px-3 py-2 md:px-4">Slug</th>
               <th className="text-left px-3 py-2 md:px-4">Author</th>
+              <th className="text-left px-3 py-2 md:px-4">Launch Link</th>
               <th className="text-left px-3 py-2 md:px-4">Created</th>
               <th className="text-right px-3 py-2 md:px-4">Actions</th>
             </tr>
@@ -292,6 +296,18 @@ export default function NewsPage({ token }) {
                 <td className="px-3 py-2 md:px-4">{n.title}</td>
                 <td className="px-3 py-2 md:px-4">{n.slug || "-"}</td>
                 <td className="px-3 py-2 md:px-4">{n.author || "-"}</td>
+                <td className="px-3 py-2 md:px-4">
+                  {n.launch_url ? (
+                    <a
+                      className="max-w-[220px] truncate text-[#0b78b8] hover:underline inline-block"
+                      href={n.launch_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {n.launch_url}
+                    </a>
+                  ) : "-"}
+                </td>
                 <td className="px-3 py-2 md:px-4">{formatDateTime(n.created_at)}</td>
                 <td className="px-3 py-2 md:px-4 md:text-right">
                   <div className="flex flex-col md:flex-row md:justify-end gap-2">
@@ -307,7 +323,7 @@ export default function NewsPage({ token }) {
             ))}
             {!records.length && (
               <tr>
-                <td className="px-4 py-4 text-[#64748b]" colSpan={7}>
+                <td className="px-4 py-4 text-[#64748b]" colSpan={8}>
                   {loading ? "Loading..." : "No news found."}
                 </td>
               </tr>
@@ -390,6 +406,20 @@ export default function NewsPage({ token }) {
                     }}
                   />
                 </div>
+              </div>
+              <div className="md:col-span-2">
+                <label className="text-xs text-[#64748b]">Launch Link (Optional)</label>
+                <input
+                  type="url"
+                  inputMode="url"
+                  placeholder="https://facebook.com/... or any external link"
+                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
+                  value={form.launch_url}
+                  onChange={(e) => setForm({ ...form, launch_url: e.target.value })}
+                />
+                <p className="mt-1 text-xs text-[#64748b]">
+                  Link থাকলে app-এ এই সংবাদে ট্যাপ করলে browser অথবা Facebook app-এ খুলবে।
+                </p>
               </div>
               <div className="md:col-span-2">
                 <label className="text-xs text-[#64748b]">Content</label>

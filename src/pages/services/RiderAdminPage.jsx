@@ -699,7 +699,11 @@ function RiderLiveMapCard({ rider, locations }) {
   );
 }
 
-const SERVICE = (row) => (row.service_type === "medicine" ? "Medicine" : "Food");
+const SERVICE = (row) => ({
+  medicine: "Medicine",
+  market_shopping: "বাজার করে দিন",
+  food: "Food",
+}[row.service_type] || shortText(row.service_type));
 
 function RiderDetails({ detail, token, onClose, onSaved }) {
   const rider = detail.rider || detail;
@@ -852,7 +856,9 @@ function RiderDetails({ detail, token, onClose, onSaved }) {
                 { key: "payment_method", label: "পেমেন্ট", render: (row) => row.payment_method === "cash_on_delivery" ? "ক্যাশ" : shortText(row.payment_method) },
                 { key: "grand_total", label: "অর্ডার মোট", render: (row) => money(row.grand_total) },
                 { key: "delivery_fee", label: "ডেলিভারি চার্জ", render: (row) => money(row.delivery_fee) },
-                { key: "cash_collected", label: "ক্যাশ নিয়েছে", render: (row) => money(row.cash_collected) },
+                { key: "cash_collected", label: "হিসাবযোগ্য ক্যাশ", render: (row) => money(row.cash_collected) },
+                { key: "customer_cash_collected", label: "কাস্টমার ক্যাশ", render: (row) => money(row.customer_cash_collected) },
+                { key: "market_reimbursement", label: "বাজার খরচ ফেরত", render: (row) => row.service_type === "market_shopping" ? money(row.market_reimbursement) : "-" },
                 { key: "rider_earning", label: "রাইডার আয়", render: (row) => <b style={{ color: "var(--ok)" }}>{money(row.rider_earning)}</b> },
                 { key: "admin_receivable_if_earning_kept", label: "অ্যাডমিন পাবে", render: (row) => <b style={{ color: "var(--red)" }}>{money(row.admin_receivable_if_earning_kept)}</b> },
                 { key: "delivered_at", label: "ডেলিভারড", render: (row) => dateTime(row.delivered_at) },

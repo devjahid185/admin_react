@@ -74,12 +74,12 @@ export default function SupportSettingsPage({ token, onUnauthorized }) {
       <form onSubmit={save} className="rounded-[16px] border border-[#dfe6ef] bg-white p-5 shadow-sm">
         <div className="mb-5">
           <h2 className="text-lg font-semibold text-[#101827]">Help & Support Contact</h2>
-          <p className="text-sm text-[#64748b]">These details will show inside the app help and support page.</p>
+          <p className="text-sm text-[#64748b]">এই নম্বরটি কর্মী, প্রপার্টি, গাড়ি ভাড়া, হোটেল ও ডাক্তারের customer-facing যোগাযোগ নম্বর হিসেবে দেখানো হবে।</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           <Input
-            label="Support phone"
+            label="Support phone (service contact)"
             value={form.phone || ""}
             onChange={(e) => updateField("phone", e.target.value)}
             placeholder="017XXXXXXXX"

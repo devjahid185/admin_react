@@ -6,6 +6,7 @@ import ResourceSelect from "../../components/ResourceSelect.jsx";
 import UserSelect from "../../components/UserSelect.jsx";
 import { apiRequest } from "../../lib/api.js";
 import EducationRequestsPanel from "./EducationRequestsPanel.jsx";
+import TeacherControlPanel from "./TeacherControlPanel.jsx";
 
 const emptyForm = {
   user_id: "",
@@ -25,7 +26,9 @@ const emptyForm = {
 
 export default function EducationPage({ token }) {
   const [activeView, setActiveView] = useState(
-    new URLSearchParams(window.location.search).get("tab") === "institutes" ? "institutes" : "requests",
+    ["institutes", "teachers"].includes(new URLSearchParams(window.location.search).get("tab"))
+      ? new URLSearchParams(window.location.search).get("tab")
+      : "requests",
   );
   const [records, setRecords] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -170,7 +173,10 @@ export default function EducationPage({ token }) {
 
   const selectionState = visibleSelectionState(records, selectedIds);
   if (activeView === "requests") {
-    return <EducationRequestsPanel token={token} onShowInstitutes={() => setActiveView("institutes")} />;
+    return <EducationRequestsPanel token={token} onShowInstitutes={() => setActiveView("institutes")} onShowTeachers={() => setActiveView("teachers")} />;
+  }
+  if (activeView === "teachers") {
+    return <TeacherControlPanel token={token} onShowInstitutes={() => setActiveView("institutes")} onShowRequests={() => setActiveView("requests")} />;
   }
 
   return (
@@ -189,6 +195,7 @@ export default function EducationPage({ token }) {
         <div className="flex items-center gap-2">
           <span className="text-xs text-[#64748b]">Total: {meta?.total || records.length}</span>
           <Button variant="ghost" onClick={() => setActiveView("requests")}>Education Requests</Button>
+          <Button variant="ghost" onClick={() => setActiveView("teachers")}>Teacher Control</Button>
           <Button onClick={openCreate}>Add Institute</Button>
         </div>
       </div>

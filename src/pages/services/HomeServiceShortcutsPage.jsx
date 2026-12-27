@@ -11,6 +11,8 @@ const emptyForm = {
   accent_color: "#E91E63",
   sort_order: "0",
   is_active: true,
+  is_paused: false,
+  pause_message: "",
 };
 
 export default function HomeServiceShortcutsPage({ token }) {
@@ -25,6 +27,7 @@ export default function HomeServiceShortcutsPage({ token }) {
   const [form, setForm] = useState(emptyForm);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -61,6 +64,8 @@ export default function HomeServiceShortcutsPage({ token }) {
       accent_color: record.accent_color || "#E91E63",
       sort_order: String(record.sort_order ?? 0),
       is_active: Boolean(record.is_active),
+      is_paused: Boolean(record.is_paused),
+      pause_message: record.pause_message || "",
     });
     setModalOpen(true);
   };
@@ -78,6 +83,8 @@ export default function HomeServiceShortcutsPage({ token }) {
         accent_color: form.accent_color.trim() || null,
         sort_order: Number(form.sort_order || 0),
         is_active: Boolean(form.is_active),
+        is_paused: Boolean(form.is_paused),
+        pause_message: form.pause_message.trim() || null,
       };
       const res = editingId
         ? await apiRequest(`/admin/home-service-shortcuts/${editingId}`, { method: "PUT", token, body: payload })
@@ -94,6 +101,8 @@ export default function HomeServiceShortcutsPage({ token }) {
   };
 
   const quickUpdate = async (record, updates) => {
+    setUpdatingId(record.id);
+    setError("");
     const payload = {
       title: record.title,
       subtitle: record.subtitle || null,
@@ -102,10 +111,19 @@ export default function HomeServiceShortcutsPage({ token }) {
       accent_color: record.accent_color || null,
       sort_order: Number(record.sort_order || 0),
       is_active: Boolean(record.is_active),
+      is_paused: Boolean(record.is_paused),
+      pause_message: record.pause_message || null,
       ...updates,
     };
-    await apiRequest(`/admin/home-service-shortcuts/${record.id}`, { method: "PUT", token, body: payload });
-    await load();
+    try {
+      await apiRequest(`/admin/home-service-shortcuts/${record.id}`, { method: "PUT", token, body: payload });
+      await load();
+      if ("is_paused" in updates) setStatus(`${record.title} ${updates.is_paused ? "paused" : "resumed"}.`);
+    } catch (err) {
+      setError(err.message || "Shortcut update failed.");
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   const remove = async (record) => {
@@ -142,7 +160,7 @@ export default function HomeServiceShortcutsPage({ token }) {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#ee0012]">Mobile homepage</p>
             <h2 className="mt-1 text-xl font-bold text-[#101827]">Home service order</h2>
-            <p className="mt-1 text-sm text-[#64748b]">Control mobile app shortcut serial, visibility, title and icon label.</p>
+            <p className="mt-1 text-sm text-[#64748b]">Hide removes a service from the app home. Pause keeps it visible and shows a message when tapped.</p>
           </div>
           <Button onClick={openCreate}>Add Shortcut</Button>
         </div>
@@ -170,7 +188,7 @@ export default function HomeServiceShortcutsPage({ token }) {
       />
 
       <div className="overflow-x-auto rounded-[18px] border border-[#dfe6ef] bg-white shadow-sm">
-        <table className="min-w-[860px] w-full text-sm">
+        <table className="min-w-[940px] w-full text-sm">
           <thead className="bg-[#f8fafc] text-left text-xs uppercase tracking-[0.14em] text-[#64748b]">
             <tr>
               <th className="w-12 px-4 py-3">
@@ -189,6 +207,7 @@ export default function HomeServiceShortcutsPage({ token }) {
               <th className="px-4 py-3">Endpoint</th>
               <th className="px-4 py-3">Icon</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Availability</th>
               <th className="px-4 py-3 text-right">Action</th>
             </tr>
           </thead>
@@ -235,9 +254,21 @@ export default function HomeServiceShortcutsPage({ token }) {
                   <button
                     type="button"
                     onClick={() => quickUpdate(record, { is_active: !record.is_active })}
+                    disabled={updatingId === record.id}
                     className={`rounded-full px-3 py-1 text-xs font-bold ${record.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
                   >
                     {record.is_active ? "Active" : "Hidden"}
+                  </button>
+                </td>
+                <td className="px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => quickUpdate(record, { is_paused: !record.is_paused })}
+                    disabled={updatingId === record.id}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition-colors disabled:opacity-50 ${record.is_paused ? "bg-amber-100 text-amber-800 hover:bg-amber-200" : "bg-sky-50 text-sky-700 hover:bg-sky-100"}`}
+                    title={record.is_paused ? "Tap to resume this service" : "Tap to pause this service"}
+                  >
+                    {record.is_paused ? "Paused · Resume" : "Running · Pause"}
                   </button>
                 </td>
                 <td className="px-4 py-3">
@@ -250,7 +281,7 @@ export default function HomeServiceShortcutsPage({ token }) {
             ))}
             {!records.length && (
               <tr>
-                <td className="px-4 py-5 text-[#64748b]" colSpan={7}>
+                <td className="px-4 py-5 text-[#64748b]" colSpan={8}>
                   {loading ? "Loading shortcuts..." : "No shortcuts found."}
                 </td>
               </tr>
@@ -280,6 +311,24 @@ export default function HomeServiceShortcutsPage({ token }) {
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
                 />
                 Active on app home
+              </label>
+              <label className="flex items-center gap-2 rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">
+                <input
+                  type="checkbox"
+                  checked={form.is_paused}
+                  onChange={(e) => setForm({ ...form, is_paused: e.target.checked })}
+                />
+                Pause service (keep card visible)
+              </label>
+              <label className="text-sm font-semibold text-[#24324a] md:col-span-2">
+                Message shown when a paused service is tapped (optional)
+                <textarea
+                  className="mt-1 min-h-20 w-full rounded-[12px] border border-[#dfe6ef] px-3 py-2 text-sm font-normal text-[#101827]"
+                  maxLength={240}
+                  placeholder="এই সেবাটি সাময়িকভাবে বন্ধ আছে। শিগগিরই আবার চালু হবে।"
+                  value={form.pause_message}
+                  onChange={(e) => setForm({ ...form, pause_message: e.target.value })}
+                />
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-2">

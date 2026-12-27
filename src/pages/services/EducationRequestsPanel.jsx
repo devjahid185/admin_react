@@ -34,7 +34,7 @@ function Detail({ label, value, wide = false }) {
   );
 }
 
-export default function EducationRequestsPanel({ token, onShowInstitutes }) {
+export default function EducationRequestsPanel({ token, onShowInstitutes, onShowTeachers }) {
   const [resource, setResource] = useState("teacher-requests");
   const [records, setRecords] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -151,7 +151,10 @@ export default function EducationRequestsPanel({ token, onShowInstitutes }) {
           <h2 className="text-lg font-black text-[#101827]">Education request inbox</h2>
           <p className="mt-1 text-sm text-[#64748b]">Review teacher and student requests submitted from the app.</p>
         </div>
-        <Button variant="ghost" onClick={onShowInstitutes}>Education Institutes</Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onShowTeachers}>Teacher Control</Button>
+          <Button variant="ghost" onClick={onShowInstitutes}>Education Institutes</Button>
+        </div>
       </div>
 
       <div className="flex gap-2 overflow-x-auto border-b border-[#dfe6ef] pb-3">

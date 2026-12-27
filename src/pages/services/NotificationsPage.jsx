@@ -13,11 +13,13 @@ const AUTOMATION_CAMPAIGNS = {
   reorder: ["Smart reorder", "Previous delivered item is available again"],
   inactive_user: ["Inactive user", "No app activity for at least 15 days"],
   personalized: ["Personalized suggestion", "Recommendation based on order history"],
+  new_food_launch: ["New restaurant/menu launch", "Promotes a newly added restaurant menu with a real item image and direct restaurant link"],
+  restaurant_spotlight: ["Established restaurant spotlight", "Features one active existing restaurant to every notification-enabled user each day"],
   free_delivery: ["Free delivery campaign", "Bhola municipality free delivery; outside municipality gets Tk 40 off delivery charge"],
   discovery: ["Food discovery fallback", "Keeps the 10-minute schedule active when no higher-priority campaign is eligible"],
   medicine_service: ["Medicine service discovery", "Introduces medicine ordering and home delivery"],
   gas_service: ["Gas cylinder discovery", "Introduces new cylinder and refill delivery"],
-  marketplace_service: ["Marketplace discovery", "Promotes local buy-and-sell listings"],
+  marketplace_service: ["পুরাতন জিনিস ক্রয়-বিক্রয়", "পুরাতন জিনিসের স্থানীয় বিজ্ঞাপন প্রচার"],
   worker_service: ["Worker and tutor discovery", "Helps users find local skilled workers and tutors"],
   business_service: ["Local business discovery", "Promotes nearby businesses and service providers"],
   jobs_service: ["Local jobs discovery", "Introduces relevant local job posts"],
@@ -25,7 +27,7 @@ const AUTOMATION_CAMPAIGNS = {
   health_service: ["Health service discovery", "Introduces blood donor and doctor directories"],
   travel_service: ["Travel and transport discovery", "Introduces hotel, vehicle, launch and courier services"],
   local_updates_service: ["Local updates discovery", "Promotes district news and important notices"],
-  all_services: ["All-services reach campaign", "Introduces multiple Bholavashi services to all eligible users in safe batches"],
+  all_services: ["All-services reach campaign", "Introduces multiple Bholavashi services to the eligible audience"],
 };
 
 export default function NotificationsPage({ token, onUnauthorized }) {

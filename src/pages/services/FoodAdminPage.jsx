@@ -8,9 +8,9 @@ import Customer360ProfileModal from "./Customer360ProfileModal.jsx";
 import { apiRequest, apiUpload } from "../../lib/api.js";
 import { API_BASE } from "../../lib/config.js";
 import { BD_TIME_ZONE, bdDateTimeInputToIso, toBdDateTimeInput } from "../../lib/formatters.js";
+import { loadGoogleMaps as loadFoodGoogleMaps } from "../../lib/googleMaps.js";
 
 const DEFAULT_MAP_CENTER = { lat: 22.6859, lng: 90.6482 };
-const GOOGLE_MAPS_WEB_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_WEB_API_KEY || "";
 
 /* ==========================================================================
    DESIGN SYSTEM  ·  Red + White  ·  flat colors only (no gradients)
@@ -409,6 +409,19 @@ const RESOURCE_CONFIG = {
       { key: "is_active", label: "Active", type: "checkbox", defaultValue: true },
     ],
     columns: ["id", "image_url", "title", "subtitle", "link_url", "sort_order", "is_active", "starts_at", "ends_at"],
+  },
+  "food-home-notices": {
+    title: "Food Home Notices",
+    description: "Show an important message when customers enter Food Delivery. A one-time notice is shown again only after you edit it.",
+    fields: [
+      { key: "title", label: "Notice Title", required: true },
+      { key: "message", label: "Notice Message", type: "textarea", required: true },
+      { key: "action_label", label: "Button Text", defaultValue: "বুঝেছি" },
+      { key: "sort_order", label: "Display Order", type: "number", defaultValue: 0 },
+      { key: "show_once", label: "Show once per customer", type: "checkbox", defaultValue: true },
+      { key: "is_active", label: "Active", type: "checkbox", defaultValue: true },
+    ],
+    columns: ["id", "title", "message", "action_label", "sort_order", "show_once", "is_active", "updated_at"],
   },
   "food-items": {
     title: "Food Items",
@@ -839,21 +852,6 @@ function googlePointEmbedUrl(lat, lng) {
   return `https://maps.google.com/maps?q=${safeLat},${safeLng}&z=16&output=embed`;
 }
 
-function loadFoodGoogleMaps() {
-  if (window.google?.maps) return Promise.resolve(window.google.maps);
-  if (!GOOGLE_MAPS_WEB_API_KEY) return Promise.reject(new Error("Google Maps API key missing."));
-  if (window.__googleMapsLoading) return window.__googleMapsLoading;
-  window.__googleMapsLoading = new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_WEB_API_KEY}`;
-    script.async = true;
-    script.onload = () => resolve(window.google.maps);
-    script.onerror = () => reject(new Error("Google map could not be loaded."));
-    document.body.appendChild(script);
-  });
-  return window.__googleMapsLoading;
-}
-
 const foodProgressSteps = [
   ["pending", "Waiting for Restaurant Acceptance", "created_at"],
   ["accepted", "Accepted", "accepted_at"],
@@ -1237,7 +1235,7 @@ function OrderProgressTimeline({ order, isMedicine }) {
 }
 
 function FoodOrderRouteMap({ order }) {
-  const isMedicine = order?.service_type === "medicine" || order?.order_no?.startsWith?.("MD-");
+  const isMedicine = order?.service_type === "medicine" || order?.order_no?.startsWith?.("MD-") || order?.order_no?.startsWith?.("MR-");
   const pickupLabel = isMedicine ? "Pickup" : "Restaurant";
   const restaurantLat = toCoord(order?.restaurant?.lat);
   const restaurantLng = toCoord(order?.restaurant?.lng);
@@ -1250,6 +1248,49 @@ function FoodOrderRouteMap({ order }) {
   const deliveryUrl = mapsPointUrl(deliveryLat, deliveryLng) || order?.delivery_map_url;
   const restaurantUrl = mapsPointUrl(restaurantLat, restaurantLng);
   const riderUrl = mapsPointUrl(riderLat, riderLng);
+
+  if (isMedicine) {
+    const customerEmbedUrl = deliveryLat !== null && deliveryLng !== null
+      ? googlePointEmbedUrl(deliveryLat, deliveryLng)
+      : null;
+    return (
+      <Panel
+        title="Customer delivery location"
+        subtitle="This pin was shared by the customer for the medicine request."
+        action={deliveryUrl && (
+          <a href={deliveryUrl} target="_blank" rel="noreferrer" className="fd-btn fd-btn-primary fd-btn-sm">
+            Open in Google Maps
+          </a>
+        )}
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Tile label="Customer">
+            {order?.receiver_name || "-"}
+            <div className="mt-1 text-xs font-medium text-[#9AA0A8]">
+              {deliveryLat !== null && deliveryLng !== null ? `${deliveryLat}, ${deliveryLng}` : "Customer location missing"}
+            </div>
+          </Tile>
+          <Tile label="Medicine request">
+            {order?.request_type === "prescription" ? "Prescription upload" : order?.request_type === "manual" ? "Manual medicine list" : "Medicine order"}
+            <div className="mt-1 text-xs font-medium text-[#9AA0A8]">No medicine-store pickup pin is shown for this order.</div>
+          </Tile>
+        </div>
+        {customerEmbedUrl ? (
+          <iframe
+            title={`Customer location ${order?.order_no || ""}`}
+            src={customerEmbedUrl}
+            className="mt-4 h-72 w-full rounded-2xl border border-[#ECEDF0]"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        ) : (
+          <div className="mt-4 rounded-2xl border border-[#FFE1E3] bg-[#FFF4F4] p-4 text-sm font-semibold text-[#C40411]">
+            Customer location is not available for this medicine order.
+          </div>
+        )}
+      </Panel>
+    );
+  }
 
   return (
     <Panel
@@ -1651,8 +1692,9 @@ function FoodReviewViewModal({ loading, review, onClose, onEdit }) {
 function FoodOrderViewModal({ loading, order, token, riders = [], assigning = false, assignError = "", updatingItemId = null, addingItem = false, itemUpdateError = "", onAssignRider, onUpdateItemQuantity, onAddOrderItem, onPreviewDeliveryLocation, onUpdateDeliveryLocation, onOpenCustomerProfile, onClose }) {
   const items = order?.items || [];
   const paymentProofUrl = order?.payment_proof_photo_url || order?.payment_proof_photo;
+  const prescriptionUrl = order?.prescription_url || order?.prescription_path;
   const deliveryProofUrl = order?.delivery_proof_photo_url || order?.delivery_proof_photo;
-  const isMedicine = order?.service_type === "medicine" || order?.order_no?.startsWith?.("MD-") || items.some((item) => item.brand_name);
+  const isMedicine = order?.service_type === "medicine" || order?.order_no?.startsWith?.("MD-") || order?.order_no?.startsWith?.("MR-") || items.some((item) => item.brand_name);
   const serviceLabel = isMedicine ? "Medicine" : "Food";
   const pickupLabel = isMedicine ? "Medicine Store" : "Restaurant";
   const [tab, setTab] = useState("overview");
@@ -1672,6 +1714,12 @@ function FoodOrderViewModal({ loading, order, token, riders = [], assigning = fa
   const pendingRequests = Number(order?.pending_rider_requests_count || 0);
   const discount = Number(order?.discount_amount || 0);
   const pickupName = order?.restaurant?.name || order?.restaurant_id || (isMedicine ? "Medicine Store" : "-");
+  const medicineDeliveryLat = toCoord(order?.delivery_lat);
+  const medicineDeliveryLng = toCoord(order?.delivery_lng);
+  const medicineMapUrl = mapsPointUrl(medicineDeliveryLat, medicineDeliveryLng) || order?.delivery_map_url;
+  const medicineMapEmbedUrl = medicineDeliveryLat !== null && medicineDeliveryLng !== null
+    ? googlePointEmbedUrl(medicineDeliveryLat, medicineDeliveryLng)
+    : null;
   const canEditItems = !isMedicine
     && ["pending", "accepted", "preparing"].includes(String(order?.status || ""))
     && String(order?.payment_status || "") !== "paid";
@@ -1935,8 +1983,50 @@ function FoodOrderViewModal({ loading, order, token, riders = [], assigning = fa
                       <KV label="Address">{order?.delivery_address}</KV>
                       <KV label="Landmark">{order?.landmark}</KV>
                       <KV label="Order note">{order?.order_note}</KV>
+                      {isMedicine && order?.request_type && <KV label="Medicine request">{order.request_type === "prescription" ? "Prescription upload" : order.request_type === "manual" ? "Manual medicine list" : "Catalogue"}</KV>}
                     </dl>
                   </div>
+                  {isMedicine && (
+                    <div className="fd-panel">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <h4 className="fd-panel-title">Customer live location</h4>
+                          <p className="mt-1 text-xs font-medium text-[#6C717A]">
+                            {medicineDeliveryLat !== null && medicineDeliveryLng !== null
+                              ? `${medicineDeliveryLat}, ${medicineDeliveryLng}`
+                              : "This order has no saved map location."}
+                          </p>
+                        </div>
+                        {medicineMapUrl && (
+                          <a href={medicineMapUrl} target="_blank" rel="noreferrer" className="fd-btn fd-btn-primary fd-btn-sm">
+                            Open in Google Maps
+                          </a>
+                        )}
+                      </div>
+                      {medicineMapEmbedUrl ? (
+                        <iframe
+                          title={`Medicine customer location ${order?.order_no || ""}`}
+                          src={medicineMapEmbedUrl}
+                          className="mt-4 h-56 w-full rounded-2xl border border-[#ECEDF0]"
+                          loading="lazy"
+                          referrerPolicy="no-referrer-when-downgrade"
+                        />
+                      ) : (
+                        <div className="mt-4 rounded-2xl border border-[#FFE1E3] bg-[#FFF4F4] p-3 text-sm font-semibold text-[#C40411]">
+                          Customer location was not shared with this order.
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {isMedicine && prescriptionUrl ? (
+                    <div className="fd-panel">
+                      <h4 className="fd-panel-title mb-3">Prescription</h4>
+                      <a href={mediaUrl(prescriptionUrl)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-[#E7E9ED] bg-[#F8FAFC]">
+                        <img src={mediaUrl(prescriptionUrl)} alt="Customer prescription" className="max-h-72 w-full object-contain" />
+                      </a>
+                      <p className="mt-2 text-xs text-[#6C717A]">Open image to verify the prescription before confirming medicine availability.</p>
+                    </div>
+                  ) : null}
                   <div className="fd-panel">
                     <h4 className="fd-panel-title mb-4">Order info</h4>
                     <dl className="fd-kvlist">
@@ -2834,6 +2924,7 @@ export default function FoodAdminPage({ token, resource }) {
   const [itemUpdateError, setItemUpdateError] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [togglingBannerId, setTogglingBannerId] = useState(null);
   const [aiImportOpen, setAiImportOpen] = useState(false);
   const [orderFilters, setOrderFilters] = useState({ payment_method: "", payment_status: "", status: "", restaurant_id: "", date_from: "", date_to: "" });
   const [foodItemFilters, setFoodItemFilters] = useState({ restaurant_id: "", food_category_id: "", is_available: "", is_popular: "", is_promoted: "", status: "" });
@@ -3161,6 +3252,24 @@ export default function FoodAdminPage({ token, resource }) {
     await load();
   };
 
+  const toggleFoodBanner = async (record) => {
+    if (resource !== "food-banners" || !record?.id) return;
+    setTogglingBannerId(record.id);
+    setError("");
+    try {
+      await apiRequest(`/admin/resources/food-banners/${record.id}`, {
+        method: "PUT",
+        token,
+        body: { is_active: !Boolean(record.is_active) },
+      });
+      await load();
+    } catch (err) {
+      setError(err.message || "Unable to update banner status.");
+    } finally {
+      setTogglingBannerId(null);
+    }
+  };
+
   const bulkDelete = async () => {
     const ids = Array.from(selectedIds);
     if (!ids.length) return;
@@ -3437,6 +3546,20 @@ export default function FoodAdminPage({ token, resource }) {
                   ))}
                   <td>
                     <div className="flex justify-end gap-2">
+                      {resource === "food-banners" && (
+                        <Btn
+                          variant={record.is_active ? "ghost" : "primary"}
+                          size="sm"
+                          disabled={togglingBannerId === record.id}
+                          onClick={() => toggleFoodBanner(record)}
+                        >
+                          {togglingBannerId === record.id
+                            ? "Saving"
+                            : record.is_active
+                              ? "Turn off"
+                              : "Turn on"}
+                        </Btn>
+                      )}
                       {isOrderResource && (
                         <Btn variant="ghost" size="sm" onClick={() => openViewOrder(record)}>{Icon.eye} View</Btn>
                       )}
