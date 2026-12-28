@@ -1,27 +1,28 @@
+/* One typeface for every page: Hind Siliguri (Bengali + Latin). */
 @font-face {
-  font-family: "Inter";
+  font-family: "Hind Siliguri";
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 100 450;
   font-display: swap;
-  src: url("/fonts/inter-latin-variable.woff2") format("woff2");
+  src: url("/fonts/HindSiliguri-Regular.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "Hind Siliguri";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 451 550;
   font-display: swap;
-  src: url("/fonts/HindSiliguri-Regular.ttf") format("truetype");
+  src: url("/fonts/HindSiliguri-Medium.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "Hind Siliguri";
   font-style: normal;
-  font-weight: 700 900;
+  font-weight: 551 1000;
   font-display: swap;
-  src: url("/fonts/HindSiliguri-Bold.ttf") format("truetype");
+  src: url("/fonts/HindSiliguri-SemiBold.woff2") format("woff2");
 }
 
 body, button, input, select, textarea {
-  font-family: "Inter", "Hind Siliguri", system-ui, sans-serif;
+  font-family: "Hind Siliguri", system-ui, sans-serif;
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import Button from "../../components/Button.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import { apiRequest } from "../../lib/api.js";
+import { Avatar, Btn, EducationShell, Empty, Notice, Pill, Skeletons, delay, inputClass } from "./educationUi.jsx";
 
 export default function TeacherControlPanel({ token, onShowRequests, onShowInstitutes }) {
   const [phone, setPhone] = useState("");
@@ -86,114 +86,101 @@ export default function TeacherControlPanel({ token, onShowRequests, onShowInsti
     }
   };
 
+  const statusLabel = (status) => (status === "active" ? "Live" : status === "pending" ? "Pending approval" : "Paused");
+  const actionLabel = (teacher) => (teacher.status === "active" ? "Pause" : teacher.status === "pending" ? "Approve & publish" : "Resume");
+  const filters = [["", "All"], ["pending", "Pending"], ["active", "Live"], ["inactive", "Paused"]];
+  const detailRows = (teacher) => [
+    ["Phone", teacher.phone], ["Email", teacher.email],
+    ["Subjects", (teacher.subjects || []).join(", ")],
+    ["Class levels", (teacher.class_levels || []).join(", ")],
+    ["Medium", teacher.medium], ["Education", teacher.education],
+    ["Institute", teacher.institute],
+    ["Experience", teacher.experience_years == null ? null : `${teacher.experience_years} years`],
+    ["Location", [teacher.address, teacher.upazila, teacher.district].filter(Boolean).join(", ")],
+    ["Availability", teacher.availability], ["About", teacher.about],
+  ];
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <EducationShell
+      active="teachers"
+      onNavigate={(key) => (key === "requests" ? onShowRequests() : onShowInstitutes())}
+      title="Teacher control"
+      description="Manage the contact number shown on all teacher profiles and tuition requests."
+    >
+      <Notice>{error}</Notice>
+      <Notice tone="success">{success}</Notice>
+
+      <form onSubmit={savePhone} className="edu-rise grid gap-4 overflow-hidden rounded-3xl bg-[#d51b31] p-5 text-white md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center md:p-6">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.15em] text-[#d51b31]">Education management</p>
-          <h2 className="mt-1 text-2xl font-black text-[#172033]">Teacher control</h2>
-          <p className="mt-1 text-sm text-[#64748b]">Manage the contact number shown on all teacher profiles and tuition requests.</p>
+          <p className="text-sm font-semibold text-red-100">Currently shown in app</p>
+          <p key={effectivePhone} className="edu-rise mt-1 break-all text-3xl font-black">{effectivePhone || "Not configured"}</p>
+          <p className="mt-1 text-xs text-red-100">If left empty, the main support number is used.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={onShowRequests}>Requests</Button>
-          <Button variant="ghost" onClick={onShowInstitutes}>Institutes</Button>
-        </div>
-      </div>
-
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {success && <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">{success}</div>}
-
-      <form onSubmit={savePhone} className="rounded-2xl border border-[#e5eaf1] bg-white p-5 shadow-sm">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-end">
-          <div>
-            <label htmlFor="teacher-contact-phone" className="text-sm font-extrabold text-[#172033]">Public contact number</label>
-            <p className="mt-1 text-xs leading-5 text-[#64748b]">The same number appears on teacher profiles and teacher/student tuition requests. Submitted personal numbers remain visible to admins.</p>
-            <input
-              id="teacher-contact-phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="01XXXXXXXXX"
-              className="mt-3 w-full rounded-xl border border-[#dbe3ed] px-4 py-3 text-base font-semibold text-[#172033] outline-none focus:border-[#d51b31] focus:ring-2 focus:ring-red-100"
-            />
+        <div>
+          <label htmlFor="teacher-contact-phone" className="text-sm font-bold">Public contact number</label>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input id="teacher-contact-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="01XXXXXXXXX" className={inputClass} />
+            <Btn type="submit" busy={saving} disabled={loading} className="shrink-0 !text-[#b31427]">{saving ? "Saving..." : "Save contact number"}</Btn>
           </div>
-          <div className="rounded-xl bg-[#f6f8fb] px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[#64748b]">Currently shown in app</p>
-            <p className="mt-1 text-lg font-black text-[#172033]">{effectivePhone || "Not configured"}</p>
-            <p className="mt-1 text-xs text-[#64748b]">If left empty, the main support number is used.</p>
-          </div>
+          <p className="mt-2 text-xs leading-5 text-red-100">The same number appears on teacher profiles and teacher/student tuition requests. Submitted personal numbers remain visible to admins.</p>
         </div>
-        <div className="mt-4 flex justify-end"><Button type="submit" disabled={saving || loading}>{saving ? "Saving..." : "Save contact number"}</Button></div>
       </form>
 
-      <section className="rounded-2xl border border-[#e5eaf1] bg-white p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-lg font-extrabold text-[#172033]">Teacher profiles</h3>
-            <p className="text-xs text-[#64748b]">Review new applications, approve them, or pause a live profile.</p>
-          </div>
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <select
-              value={statusFilter}
-              onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
-              aria-label="Filter teachers by status"
-              className="rounded-xl border border-[#dbe3ed] bg-white px-3 py-2 text-sm outline-none focus:border-[#d51b31]"
-            >
-              <option value="">All statuses</option>
-              <option value="pending">Pending approval</option>
-              <option value="active">Live</option>
-              <option value="inactive">Paused</option>
-            </select>
-            <input
-              value={search}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-              placeholder="Search name, title or phone"
-              aria-label="Search teachers"
-              className="min-w-0 flex-1 rounded-xl border border-[#dbe3ed] px-3 py-2 text-sm outline-none focus:border-[#d51b31] sm:w-72"
-            />
-          </div>
-        </div>
-        <div className="mt-4 space-y-2">
-          {teachers.map((teacher) => (
-            <div key={teacher.id} className="rounded-xl border border-[#ecf0f4] p-3">
-              <div className="flex flex-wrap items-center gap-3">
-                {teacher.image_url ? <img src={teacher.image_url} alt="" className="h-12 w-12 rounded-xl object-cover" /> : <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-xl font-black text-red-700">{(teacher.name || "T").slice(0, 1)}</div>}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-extrabold text-[#172033]">{teacher.name || `Teacher #${teacher.id}`}</p>
-                  <p className="truncate text-xs text-[#64748b]">{[teacher.category_name, teacher.title, teacher.district].filter(Boolean).join(" • ") || "No details"}</p>
-                  <p className="text-xs text-[#64748b]">Submitted: {teacher.phone || "No number"}</p>
-                </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${teacher.status === "active" ? "bg-green-50 text-green-700" : teacher.status === "pending" ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-600"}`}>{teacher.status === "active" ? "Live" : teacher.status === "pending" ? "Pending approval" : "Paused"}</span>
-                <Button variant="ghost" onClick={() => setExpandedId(expandedId === teacher.id ? null : teacher.id)}>{expandedId === teacher.id ? "Hide details" : "Review details"}</Button>
-                <Button variant="ghost" disabled={updatingId === teacher.id} onClick={() => toggleStatus(teacher)}>{updatingId === teacher.id ? "Updating..." : teacher.status === "active" ? "Pause" : teacher.status === "pending" ? "Approve & publish" : "Resume"}</Button>
-              </div>
-              {expandedId === teacher.id && (
-                <div className="mt-4 grid gap-3 border-t border-[#ecf0f4] pt-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                  {[
-                    ["Phone", teacher.phone], ["Email", teacher.email],
-                    ["Subjects", (teacher.subjects || []).join(", ")],
-                    ["Class levels", (teacher.class_levels || []).join(", ")],
-                    ["Medium", teacher.medium], ["Education", teacher.education],
-                    ["Institute", teacher.institute],
-                    ["Experience", teacher.experience_years == null ? null : `${teacher.experience_years} years`],
-                    ["Location", [teacher.address, teacher.upazila, teacher.district].filter(Boolean).join(", ")],
-                    ["Availability", teacher.availability], ["About", teacher.about],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <p className="text-xs font-bold uppercase text-[#94a0ae]">{label}</p>
-                      <p className="mt-1 whitespace-pre-wrap font-medium text-[#172033]">{value || "Not provided"}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
+      <section className="space-y-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <h3 className="text-lg font-black text-[#172033]">Teacher profiles {meta ? `(${meta.total})` : ""}</h3>
+          <div className="flex flex-col gap-2 md:flex-row">
+            <div className="flex gap-2 overflow-x-auto pb-1 md:pb-0" role="group" aria-label="Filter teachers by status">
+              {filters.map(([value, label]) => (
+                <Btn key={value} aria-pressed={statusFilter === value} tone={statusFilter === value ? "primary" : "soft"} className="shrink-0" onClick={() => { setStatusFilter(value); setPage(1); }}>{label}</Btn>
+              ))}
             </div>
-          ))}
-          {!teachers.length && <p className="py-8 text-center text-sm text-[#64748b]">{loading ? "Loading teachers..." : "No teachers found."}</p>}
+            <input type="search" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search name, title or phone" aria-label="Search teachers" className={`${inputClass} md:w-72`} />
+          </div>
         </div>
-        {meta && <div className="mt-4"><Pagination meta={meta} page={page} perPage={perPage} onPageChange={setPage} onPerPageChange={(value) => { setPerPage(value); setPage(1); }} /></div>}
+
+        {loading && !teachers.length && <Skeletons />}
+        {!loading && !teachers.length && <Empty title="No teachers found." hint="Try another search or status filter." />}
+
+        <div className={`space-y-3 transition-opacity ${loading ? "opacity-60" : ""}`}>
+          {teachers.map((teacher, i) => {
+            const open = expandedId === teacher.id;
+            const name = teacher.name || `Teacher #${teacher.id}`;
+            return (
+              <article key={teacher.id} style={delay(i)} className={`edu-rise rounded-2xl border bg-white p-4 transition-shadow ${open ? "border-[#d51b31]/40 shadow-lg shadow-red-900/5" : "border-[#e6eaf0] hover:shadow-md"}`}>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <Avatar src={teacher.image_url} name={teacher.name} />
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words font-black text-[#172033]">{name}</p>
+                      <p className="text-xs text-[#64748b] md:truncate">{[teacher.category_name, teacher.title, teacher.district].filter(Boolean).join(", ") || "No details"}</p>
+                      <p className="text-xs text-[#64748b]">Submitted: {teacher.phone || "No number"}</p>
+                    </div>
+                  </div>
+                  <div className="self-start md:self-center"><Pill value={teacher.status} label={statusLabel(teacher.status)} /></div>
+                  <div className="grid grid-cols-2 gap-2 md:flex">
+                    <Btn aria-expanded={open} onClick={() => setExpandedId(open ? null : teacher.id)}>{open ? "Hide details" : "Review details"}</Btn>
+                    <Btn tone={teacher.status === "active" ? "danger" : "primary"} busy={updatingId === teacher.id} onClick={() => toggleStatus(teacher)}>{updatingId === teacher.id ? "Updating..." : actionLabel(teacher)}</Btn>
+                  </div>
+                </div>
+                <div className="edu-collapse" data-open={open}>
+                  <div>
+                    <dl className="mt-4 grid gap-2 border-t border-[#eef1f6] pt-4 sm:grid-cols-2 xl:grid-cols-3">
+                      {detailRows(teacher).map(([label, value]) => (
+                        <div key={label} className="rounded-xl bg-[#f6f8fb] px-3 py-2.5">
+                          <dt className="text-xs text-[#8390a4]">{label}</dt>
+                          <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm font-semibold text-[#172033]">{value || "Not provided"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        {meta && <Pagination meta={meta} page={page} perPage={perPage} onPageChange={setPage} onPerPageChange={(value) => { setPerPage(value); setPage(1); }} />}
       </section>
-    </div>
+    </EducationShell>
   );
 }

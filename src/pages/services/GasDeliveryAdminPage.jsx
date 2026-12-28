@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest, apiUpload } from "../../lib/api.js";
-import { formatDateTime } from "../../lib/formatters.js";
+import { formatBdDateInput, formatBdMonthInput, formatDateTime } from "../../lib/formatters.js";
 
 const statuses = ["payment_pending", "pending", "accepted", "preparing", "picked_up", "on_the_way", "delivered", "cancelled", "rejected"];
 const FLOW = ["pending", "accepted", "preparing", "picked_up", "on_the_way", "delivered"];
@@ -9,7 +9,7 @@ const PAYMENT_STATUSES = ["unpaid", "paid", "failed", "refunded"];
 const money = (v) => `৳${Number(v || 0).toLocaleString("en-BD", { maximumFractionDigits: 2 })}`;
 const emptyDealer = { name: "", phone: "", email: "", address: "", lat: "", lng: "", trade_license: "", status: "active", is_verified: true, delivery_available: true };
 const emptyProduct = { gas_dealer_id: "", brand: "", name: "", weight_kg: "12", new_cylinder_price: "", new_unit_cost: "0", refill_price: "", refill_unit_cost: "0", security_deposit: "0", new_stock: "0", refill_stock: "0", description: "", is_available: true, is_promoted: false, sort_order: "0" };
-const emptyExpense = () => ({ gas_expense_category_id: "", gas_order_id: "", spent_on: new Date().toISOString().slice(0, 10), title: "", amount: "", payment_method: "cash", reference_no: "", note: "" });
+const emptyExpense = () => ({ gas_expense_category_id: "", gas_order_id: "", spent_on: formatBdDateInput(), title: "", amount: "", payment_method: "cash", reference_no: "", note: "" });
 const defaultSettings = { is_enabled: true, fixed_delivery_fee: 40, free_delivery_min_order: "", emergency_fee: 50, max_delivery_distance_km: "", cod_enabled: true, bkash_enabled: false, nagad_enabled: false, bkash_number: "", nagad_number: "", bkash_tokenized_enabled: false, bkash_tokenized_sandbox: true, bkash_tokenized_title: "bKash Checkout", bkash_tokenized_base_url: "https://tokenized.sandbox.bka.sh/v1.2.0-beta/tokenized/checkout", bkash_tokenized_instructions: "bKash-এর নিরাপদ checkout page-এ পেমেন্ট সম্পন্ন করুন।", bkash_tokenized_app_key: "", bkash_tokenized_app_secret: "", bkash_tokenized_username: "", bkash_tokenized_password: "", bkash_tokenized_credentials_ready: false, bkash_tokenized_callback_url: "", delivery_slots: ["সকাল ৮টা - ১১টা", "দুপুর ১১টা - ৩টা", "বিকাল ৩টা - ৭টা", "সন্ধ্যা ৭টা - রাত ১০টা"], safety_notice: "", service_notice: "" };
 
 const TITLES = {
@@ -100,7 +100,7 @@ const css = `
 @keyframes gxSpin{to{transform:rotate(360deg)}}
 @keyframes gxBlink{0%,100%{opacity:1}50%{opacity:.4}}
 @keyframes gxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes gxPing{0%{box-shadow:0 0 0 0 rgba(225,6,19,.45)}100%{box-shadow:0 0 0 9px rgba(225,6,19,0)}}
+@keyframes gxPing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 @keyframes gxToast{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes gxBar{from{transform:translateY(100%)}to{transform:none}}
 
@@ -121,7 +121,7 @@ const css = `
 .gx-btn:active:not(:disabled){transform:scale(.95)}
 .gx-btn:disabled{opacity:.55;cursor:not-allowed}
 .gx-btn.is-red{border-color:var(--red);background:var(--red);color:#fff}
-.gx-btn.is-red:hover:not(:disabled){background:var(--red-600);border-color:var(--red-600);color:#fff;box-shadow:0 10px 22px rgba(225,6,19,.28)}
+.gx-btn.is-red:hover:not(:disabled){background:var(--red-600);border-color:var(--red-600);color:#fff;box-shadow:none}
 .gx-btn.is-sm{height:34px;padding:0 12px;font-size:12.5px;border-radius:11px}
 .gx-btn.is-icon{width:42px;padding:0}
 .gx-btn.is-danger{color:var(--red)}
@@ -148,18 +148,18 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sw input{position:absolute;opacity:0;pointer-events:none}
 .gx-track{position:relative;flex-shrink:0;width:44px;height:26px;border-radius:99px;background:var(--line2);transition:background .25s}
 .gx-sw.is-on .gx-track{background:var(--red)}
-.gx-track::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .35s var(--spring)}
+.gx-track::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:none;transition:transform .35s var(--spring)}
 .gx-sw.is-on .gx-track::after{transform:translateX(18px)}
 
 /* cards + kpi */
-.gx-card{border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:0 1px 2px rgba(11,18,32,.03);transition:box-shadow .3s,border-color .3s,transform .3s var(--ease)}
+.gx-card{border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:none;transition:box-shadow .3s,border-color .3s,transform .3s var(--ease)}
 .gx-card-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 14px}
 .gx-card-h h3{margin:0;font-size:16px;font-weight:900;color:var(--ink)}
 .gx-card-h p{margin:3px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .gx-card-b{padding:0 20px 20px}
 .gx-kpis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .gx-kpi{position:relative;overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:22px;background:var(--surface);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.gx-kpi:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 16px 36px rgba(11,18,32,.09)}
+.gx-kpi:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:none}
 .gx-kpi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 .gx-kpi:hover::after{transform:scaleX(1)}
 .gx-kpi-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--soft);color:var(--text);transition:all .35s var(--spring)}
@@ -222,7 +222,7 @@ textarea.gx-in{min-height:96px;resize:vertical}
 /* card grid */
 .gx-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 .gx-item{position:relative;overflow:hidden;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);animation:gxRise .5s var(--ease) calc(var(--i,0)*50ms) both;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.gx-item:hover{transform:translateY(-4px);border-color:var(--red);box-shadow:0 18px 38px rgba(11,18,32,.09)}
+.gx-item:hover{transform:translateY(-4px);border-color:var(--red);box-shadow:none}
 .gx-item-top{display:flex;align-items:flex-start;gap:12px}
 .gx-thumb{display:grid;place-items:center;flex-shrink:0;width:60px;height:60px;overflow:hidden;border-radius:16px;background:var(--red-soft);color:var(--red)}
 .gx-thumb img{width:100%;height:100%;object-fit:cover}
@@ -258,14 +258,14 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sk{border-radius:16px;background:var(--line);animation:gxBlink 1.3s ease-in-out infinite}
 .gx-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border:1px solid var(--red-mid);border-radius:16px;background:var(--red-soft);color:var(--red);font-size:14px;font-weight:700;animation:gxRise .35s var(--ease) both}
 .gx-alert button{border:0;background:none;color:var(--red);cursor:pointer;font-weight:900}
-.gx-toast{position:fixed;left:50%;bottom:26px;z-index:200;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:99px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;box-shadow:0 16px 36px rgba(0,0,0,.3);animation:gxToast .4s var(--spring) both}
+.gx-toast{position:fixed;left:50%;bottom:26px;z-index:200;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:99px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;box-shadow:none;animation:gxToast .4s var(--spring) both}
 .gx-toast svg{color:#4ade80}
 .gx-toast.is-err svg{color:#f87171}
 
 /* modal */
 .gx-ov{position:fixed;inset:0;z-index:120;display:grid;place-items:center;overflow-y:auto;padding:16px;background:rgba(11,18,32,.55);backdrop-filter:blur(6px);animation:gxFade .22s ease both}
 .gx-ov.is-out{animation:gxOut .2s ease both}
-.gx-modal{width:100%;max-width:720px;margin:auto;overflow:hidden;border-radius:26px;background:var(--bg);box-shadow:0 40px 100px rgba(0,0,0,.4);animation:gxModal .4s var(--spring) both}
+.gx-modal{width:100%;max-width:720px;margin:auto;overflow:hidden;border-radius:26px;background:var(--bg);box-shadow:none;animation:gxModal .4s var(--spring) both}
 .gx-modal.is-wide{max-width:1040px}
 .gx-modal.is-sm{max-width:420px}
 .gx-ov.is-out .gx-modal{animation:gxModalOut .2s var(--ease) both}
@@ -326,7 +326,7 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sgrid{display:grid;gap:18px}
 @media(min-width:1100px){.gx-sgrid{grid-template-columns:1fr 1fr}}
 .gx-slot{display:flex;gap:8px;animation:gxSlide .35s var(--ease) both}
-.gx-savebar{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;border:1px solid var(--line2);border-radius:20px;background:var(--surface);box-shadow:0 18px 40px rgba(11,18,32,.18);animation:gxBar .4s var(--spring) both}
+.gx-savebar{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;border:1px solid var(--line2);border-radius:20px;background:var(--surface);box-shadow:none;animation:gxBar .4s var(--spring) both}
 .gx-savebar span{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:800;color:var(--ink)}
 .gx-savebar .dirty{width:9px;height:9px;border-radius:50%;background:var(--red);animation:gxBlink 1.2s ease-in-out infinite}
 
@@ -479,7 +479,7 @@ export default function GasDeliveryAdminPage({ token, section = "dashboard" }) {
   const [error, setError] = useState("");
   const [dashboard, setDashboard] = useState({ summary: {}, recent_orders: [], low_stock_products: [] });
   const [accounts, setAccounts] = useState({ summary: {}, categories: [], expenses: [], delivery_profit: [] });
-  const [accountMonth, setAccountMonth] = useState(() => new Date().toISOString().slice(0, 7));
+  const [accountMonth, setAccountMonth] = useState(() => formatBdMonthInput());
   const [expenseDraft, setExpenseDraft] = useState(emptyExpense);
   const [categoryName, setCategoryName] = useState("");
   const [rows, setRows] = useState([]);

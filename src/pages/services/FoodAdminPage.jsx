@@ -7,7 +7,7 @@ import UserSelect from "../../components/UserSelect.jsx";
 import Customer360ProfileModal from "./Customer360ProfileModal.jsx";
 import { apiRequest, apiUpload } from "../../lib/api.js";
 import { API_BASE } from "../../lib/config.js";
-import { BD_TIME_ZONE, bdDateTimeInputToIso, toBdDateTimeInput } from "../../lib/formatters.js";
+import { bdDateTimeInputToIso, formatDateTime, toBdDateTimeInput } from "../../lib/formatters.js";
 import { loadGoogleMaps as loadFoodGoogleMaps } from "../../lib/googleMaps.js";
 
 const DEFAULT_MAP_CENTER = { lat: 22.6859, lng: 90.6482 };
@@ -29,7 +29,7 @@ const fdCss = `
 @keyframes fdRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes fdPop{from{opacity:0;transform:translateY(26px) scale(.95)}to{opacity:1;transform:none}}
 @keyframes fdFade{from{opacity:0}to{opacity:1}}
-@keyframes fdRing{0%{box-shadow:0 0 0 0 rgba(225,6,19,.45)}100%{box-shadow:0 0 0 10px rgba(225,6,19,0)}}
+@keyframes fdRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 @keyframes fdSpin{to{transform:rotate(360deg)}}
 @keyframes fdFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes fdBar{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
@@ -48,7 +48,7 @@ const fdCss = `
 
 /* surfaces */
 .fd-card{background:#fff;border:1px solid var(--line);border-radius:20px;transition:border-color .25s,box-shadow .25s,transform .3s var(--ease)}
-.fd-card-hover:hover{border-color:var(--red-200);box-shadow:0 12px 32px rgba(17,18,22,.07);transform:translateY(-2px)}
+.fd-card-hover:hover{border-color:var(--red-200);box-shadow:none;transform:translateY(-2px)}
 .fd-soft{background:var(--soft);border:1px solid var(--line);border-radius:16px}
 
 /* hero */
@@ -72,7 +72,7 @@ const fdCss = `
 .fd-btn svg{transition:transform .3s var(--spring)}
 .fd-btn:hover:not(:disabled) svg{transform:scale(1.15) rotate(-6deg)}
 .fd-btn-primary{background:var(--red);color:#fff}
-.fd-btn-primary:hover:not(:disabled){background:var(--red-600);transform:translateY(-2px);box-shadow:0 10px 22px rgba(225,6,19,.28)}
+.fd-btn-primary:hover:not(:disabled){background:var(--red-600);transform:translateY(-2px);box-shadow:none}
 .fd-btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
 .fd-btn-ghost:hover:not(:disabled){border-color:var(--red);color:var(--red);transform:translateY(-2px)}
 .fd-btn-danger{background:#fff;color:var(--red);border-color:var(--red-100)}
@@ -104,7 +104,7 @@ textarea.fd-input{min-height:96px;resize:vertical}
 .fd-switch{position:relative;display:inline-block;width:42px;height:24px;flex-shrink:0}
 .fd-switch input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
 .fd-switch-track{position:absolute;inset:0;border-radius:99px;background:var(--g3);transition:background .25s}
-.fd-switch-knob{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .35s var(--spring)}
+.fd-switch-knob{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:none;transition:transform .35s var(--spring)}
 .fd-switch input:checked + .fd-switch-track{background:var(--red)}
 .fd-switch input:checked + .fd-switch-track .fd-switch-knob{transform:translateX(18px)}
 .fd-switch input:focus-visible + .fd-switch-track{box-shadow:0 0 0 4px rgba(225,6,19,.18)}
@@ -120,11 +120,11 @@ textarea.fd-input{min-height:96px;resize:vertical}
 .fd-row{opacity:0;animation:fdRise .45s var(--ease) calc(var(--i,0)*30ms) forwards;transition:background .2s}
 .fd-row td:first-child{box-shadow:inset 0 0 0 0 var(--red);transition:box-shadow .3s var(--ease)}
 .fd-row:hover{background:var(--red-50)}
-.fd-row:hover td:first-child{box-shadow:inset 4px 0 0 0 var(--red)}
+.fd-row:hover td:first-child{box-shadow:none}
 .fd-row.is-selected{background:var(--red-50)}
 .fd-skel{display:block;height:14px;border-radius:8px;background:var(--line);animation:fdBlink 1.2s ease-in-out infinite}
 .fd-thumb{display:block;width:58px;height:44px;border-radius:10px;border:1px solid var(--line);object-fit:cover;transition:transform .35s var(--ease),box-shadow .35s;position:relative}
-.fd-thumb:hover{transform:scale(1.7);z-index:5;box-shadow:0 14px 30px rgba(17,18,22,.22)}
+.fd-thumb:hover{transform:scale(1.7);z-index:5;box-shadow:none}
 .fd-empty{padding:56px 16px;text-align:center;color:var(--g4);font-size:14px;font-weight:600}
 .fd-empty-icon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:var(--red-50);color:var(--red);border:1px solid var(--red-100)}
 
@@ -139,7 +139,7 @@ textarea.fd-input{min-height:96px;resize:vertical}
 
 /* modal */
 .fd-backdrop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(17,18,22,.58);backdrop-filter:blur(6px);animation:fdFade .25s ease both}
-.fd-modal{display:flex;flex-direction:column;width:100%;max-height:92vh;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:0 30px 80px rgba(17,18,22,.3);animation:fdPop .5s var(--spring) both}
+.fd-modal{display:flex;flex-direction:column;width:100%;max-height:92vh;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:none;animation:fdPop .5s var(--spring) both}
 .fd-modal-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid var(--line)}
 .fd-modal-head::after{content:"";position:absolute;left:24px;bottom:-1px;width:72px;height:3px;background:var(--red);border-radius:3px;transform-origin:left;animation:fdGrowX .7s var(--ease) .2s both}
 .fd-modal-body{overflow-y:auto;padding:22px 24px}
@@ -159,7 +159,7 @@ textarea.fd-input{min-height:96px;resize:vertical}
 .fd-tile-dark .fd-tile-k{color:rgba(255,255,255,.6)}
 .fd-tile-dark .fd-tile-v{color:#fff}
 .fd-stat{border:1px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;transition:transform .3s var(--ease),border-color .25s,box-shadow .25s}
-.fd-stat:hover{transform:translateY(-3px);border-color:var(--red-200);box-shadow:0 12px 26px rgba(17,18,22,.08)}
+.fd-stat:hover{transform:translateY(-3px);border-color:var(--red-200);box-shadow:none}
 .fd-stat-k{font-size:10.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:var(--g5)}
 .fd-stat-v{margin-top:6px;font-size:21px;font-weight:900;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
 .fd-stat-red{background:var(--red);border-color:var(--red)}
@@ -331,7 +331,7 @@ textarea.fd-input{min-height:96px;resize:vertical}
 .fd-toolbar .fd-search{flex:1;min-width:200px}
 .fd-itemlist{display:flex;flex-direction:column;gap:12px}
 .fd-itemcard{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;padding:14px;border:1.5px solid var(--line);border-radius:18px;background:#fff;transition:border-color .25s,box-shadow .25s,opacity .25s}
-.fd-itemcard:hover{box-shadow:0 10px 26px rgba(17,18,22,.06)}
+.fd-itemcard:hover{box-shadow:none}
 .fd-itemcard.is-on{border-color:var(--red)}
 .fd-itemcard:not(.is-on) .fd-iright{opacity:.62}
 .fd-itemcard:not(.is-on) .fd-iright:focus-within,.fd-itemcard:not(.is-on) .fd-iright:hover{opacity:1}
@@ -804,21 +804,6 @@ const dateFields = new Set([
   "created_at", "updated_at", "starts_at", "ends_at", "estimated_delivery_at", "accepted_at",
   "preparing_at", "picked_up_at", "on_the_way_at", "delivered_at", "cancelled_at", "rejected_at",
 ]);
-
-function formatDateTime(value) {
-  if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: BD_TIME_ZONE,
-  }).format(date);
-}
 
 function money(value) {
   const amount = Number(value || 0);

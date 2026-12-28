@@ -19,7 +19,7 @@ const pageCss = `
 @keyframes upRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes upPop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes upFade{from{opacity:0}to{opacity:1}}
-@keyframes upRing{0%{box-shadow:0 0 0 0 rgba(238,0,18,.4)}100%{box-shadow:0 0 0 8px rgba(238,0,18,0)}}
+@keyframes upRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 .up-rise{opacity:0;animation:upRise .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) forwards}
 .up-pop{opacity:0;animation:upPop .35s cubic-bezier(.2,.8,.2,1) both}
 .up-fade{animation:upFade .2s ease both}

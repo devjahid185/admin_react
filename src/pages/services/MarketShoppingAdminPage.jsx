@@ -106,7 +106,7 @@ const css = `
 @keyframes gxSpin{to{transform:rotate(360deg)}}
 @keyframes gxBlink{0%,100%{opacity:1}50%{opacity:.4}}
 @keyframes gxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes gxPing{0%{box-shadow:0 0 0 0 rgba(225,6,19,.45)}100%{box-shadow:0 0 0 9px rgba(225,6,19,0)}}
+@keyframes gxPing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 @keyframes gxToast{from{opacity:0;transform:translate(-50%,18px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes gxBar{from{transform:translateY(100%)}to{transform:none}}
 
@@ -127,7 +127,7 @@ const css = `
 .gx-btn:active:not(:disabled){transform:scale(.95)}
 .gx-btn:disabled{opacity:.55;cursor:not-allowed}
 .gx-btn.is-red{border-color:var(--red);background:var(--red);color:#fff}
-.gx-btn.is-red:hover:not(:disabled){background:var(--red-600);border-color:var(--red-600);color:#fff;box-shadow:0 10px 22px rgba(225,6,19,.28)}
+.gx-btn.is-red:hover:not(:disabled){background:var(--red-600);border-color:var(--red-600);color:#fff;box-shadow:none}
 .gx-btn.is-sm{height:34px;padding:0 12px;font-size:12.5px;border-radius:11px}
 .gx-btn.is-icon{width:42px;padding:0}
 .gx-btn.is-danger{color:var(--red)}
@@ -154,18 +154,18 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sw input{position:absolute;opacity:0;pointer-events:none}
 .gx-track{position:relative;flex-shrink:0;width:44px;height:26px;border-radius:99px;background:var(--line2);transition:background .25s}
 .gx-sw.is-on .gx-track{background:var(--red)}
-.gx-track::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .35s var(--spring)}
+.gx-track::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:none;transition:transform .35s var(--spring)}
 .gx-sw.is-on .gx-track::after{transform:translateX(18px)}
 
 /* cards + kpi */
-.gx-card{border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:0 1px 2px rgba(11,18,32,.03);transition:box-shadow .3s,border-color .3s,transform .3s var(--ease)}
+.gx-card{border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:none;transition:box-shadow .3s,border-color .3s,transform .3s var(--ease)}
 .gx-card-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 14px}
 .gx-card-h h3{margin:0;font-size:16px;font-weight:900;color:var(--ink)}
 .gx-card-h p{margin:3px 0 0;font-size:12.5px;font-weight:600;color:var(--muted)}
 .gx-card-b{padding:0 20px 20px}
 .gx-kpis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .gx-kpi{position:relative;overflow:hidden;padding:18px;border:1px solid var(--line);border-radius:22px;background:var(--surface);transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.gx-kpi:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 16px 36px rgba(11,18,32,.09)}
+.gx-kpi:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:none}
 .gx-kpi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--ease)}
 .gx-kpi:hover::after{transform:scaleX(1)}
 .gx-kpi-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:var(--soft);color:var(--text);transition:all .35s var(--spring)}
@@ -228,7 +228,7 @@ textarea.gx-in{min-height:96px;resize:vertical}
 /* card grid */
 .gx-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
 .gx-item{position:relative;overflow:hidden;padding:16px;border:1px solid var(--line);border-radius:22px;background:var(--surface);animation:gxRise .5s var(--ease) calc(var(--i,0)*50ms) both;transition:transform .3s var(--ease),box-shadow .3s,border-color .3s}
-.gx-item:hover{transform:translateY(-4px);border-color:var(--red);box-shadow:0 18px 38px rgba(11,18,32,.09)}
+.gx-item:hover{transform:translateY(-4px);border-color:var(--red);box-shadow:none}
 .gx-item-top{display:flex;align-items:flex-start;gap:12px}
 .gx-thumb{display:grid;place-items:center;flex-shrink:0;width:60px;height:60px;overflow:hidden;border-radius:16px;background:var(--red-soft);color:var(--red)}
 .gx-thumb img{width:100%;height:100%;object-fit:cover}
@@ -264,14 +264,14 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sk{border-radius:16px;background:var(--line);animation:gxBlink 1.3s ease-in-out infinite}
 .gx-alert{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border:1px solid var(--red-mid);border-radius:16px;background:var(--red-soft);color:var(--red);font-size:14px;font-weight:700;animation:gxRise .35s var(--ease) both}
 .gx-alert button{border:0;background:none;color:var(--red);cursor:pointer;font-weight:900}
-.gx-toast{position:fixed;left:50%;bottom:26px;z-index:200;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:99px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;box-shadow:0 16px 36px rgba(0,0,0,.3);animation:gxToast .4s var(--spring) both}
+.gx-toast{position:fixed;left:50%;bottom:26px;z-index:200;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:99px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:800;box-shadow:none;animation:gxToast .4s var(--spring) both}
 .gx-toast svg{color:#4ade80}
 .gx-toast.is-err svg{color:#f87171}
 
 /* modal */
 .gx-ov{position:fixed;inset:0;z-index:120;display:grid;place-items:center;overflow-y:auto;padding:16px;background:rgba(11,18,32,.55);backdrop-filter:blur(6px);animation:gxFade .22s ease both}
 .gx-ov.is-out{animation:gxOut .2s ease both}
-.gx-modal{width:100%;max-width:720px;margin:auto;overflow:hidden;border-radius:26px;background:var(--bg);box-shadow:0 40px 100px rgba(0,0,0,.4);animation:gxModal .4s var(--spring) both}
+.gx-modal{width:100%;max-width:720px;margin:auto;overflow:hidden;border-radius:26px;background:var(--bg);box-shadow:none;animation:gxModal .4s var(--spring) both}
 .gx-modal.is-wide{max-width:1040px}
 .gx-modal.is-sm{max-width:420px}
 .gx-ov.is-out .gx-modal{animation:gxModalOut .2s var(--ease) both}
@@ -332,7 +332,7 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .gx-sgrid{display:grid;gap:18px}
 @media(min-width:1100px){.gx-sgrid{grid-template-columns:1fr 1fr}}
 .gx-slot{display:flex;gap:8px;animation:gxSlide .35s var(--ease) both}
-.gx-savebar{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;border:1px solid var(--line2);border-radius:20px;background:var(--surface);box-shadow:0 18px 40px rgba(11,18,32,.18);animation:gxBar .4s var(--spring) both}
+.gx-savebar{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px 12px 20px;border:1px solid var(--line2);border-radius:20px;background:var(--surface);box-shadow:none;animation:gxBar .4s var(--spring) both}
 .gx-savebar span{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:800;color:var(--ink)}
 .gx-savebar .dirty{width:9px;height:9px;border-radius:50%;background:var(--red);animation:gxBlink 1.2s ease-in-out infinite}
 
@@ -385,7 +385,7 @@ textarea.gx-in{min-height:96px;resize:vertical}
 .rx-pts a:hover{border-color:var(--red);background:var(--red-soft);color:var(--red);transform:translateY(-2px)}
 .rx-pts a span{display:block;margin-top:2px;font-weight:600;color:var(--muted)}
 .rx-doc{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--surface);animation:gxRise .5s var(--ease) calc(var(--i,0)*60ms) both;transition:transform .3s var(--ease),box-shadow .3s}
-.rx-doc:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(11,18,32,.1)}
+.rx-doc:hover{transform:translateY(-4px);box-shadow:none}
 .rx-doc .im{display:block;height:170px;overflow:hidden;background:var(--soft)}
 .rx-doc .im img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
 .rx-doc:hover .im img{transform:scale(1.07)}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
 import { apiRequest } from "../../lib/api.js";
+import { formatDateTime } from "../../lib/formatters.js";
 
 const EVENT_OPTIONS = [
   { key: "orders", label: "Orders & payments", hint: "Food/medicine orders, payment proof and customer cancellation." },
@@ -205,7 +206,7 @@ export default function TelegramSettingsPage({ token, onUnauthorized }) {
               <div className="flex justify-between gap-4"><span className="text-[#64748b]">Delivery</span><span className={form.is_enabled ? "font-semibold text-emerald-700" : "font-semibold text-[#64748b]"}>{form.is_enabled ? "Active" : "Off"}</span></div>
               <div className="flex justify-between gap-4"><span className="text-[#64748b]">Bot token</span><span className="font-semibold text-[#24324a]">{meta?.has_bot_token ? "Encrypted" : "Missing"}</span></div>
               <div className="flex justify-between gap-4"><span className="text-[#64748b]">Destinations</span><span className="font-semibold text-[#24324a]">{(meta?.chat_ids || []).length}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-[#64748b]">Last test</span><span className="text-right text-[#24324a]">{meta?.last_tested_at || "Not tested"}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-[#64748b]">Last test</span><span className="text-right text-[#24324a]">{meta?.last_tested_at ? formatDateTime(meta.last_tested_at) : "Not tested"}</span></div>
               {meta?.last_test_result && <div className="rounded-[12px] bg-[#f8fafc] p-3 text-xs leading-5 text-[#53637a]">{meta.last_test_result}</div>}
             </div>
           </section>

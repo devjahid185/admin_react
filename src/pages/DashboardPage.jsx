@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import DashboardLayout from "../layouts/DashboardLayout.jsx";
 import { apiRequest } from "../lib/api.js";
 import { API_BASE } from "../lib/config.js";
@@ -6,58 +6,63 @@ import { connectAdminLive } from "../lib/adminLive.js";
 import { formatShortDateTime } from "../lib/formatters.js";
 import BulkDeleteBar, { toggleSelectedId, toggleVisibleIds, visibleSelectionState } from "../components/BulkDeleteBar.jsx";
 import Button from "../components/Button.jsx";
-import UsersPage from "./UsersPage.jsx";
-import StaffManagementPage from "./StaffManagementPage.jsx";
-import WorkersPage from "./services/WorkersPage.jsx";
-import BusinessesPage from "./services/BusinessesPage.jsx";
-import MarketplacePage from "./services/MarketplacePage.jsx";
-import DoctorsPage from "./services/DoctorsPage.jsx";
-import DiagnosticsPage from "./services/DiagnosticsPage.jsx";
-import HospitalsPage from "./services/HospitalsPage.jsx";
-import HotelsPage from "./services/HotelsPage.jsx";
-import ToursPage from "./services/ToursPage.jsx";
-import RestaurantsPage from "./services/RestaurantsPage.jsx";
-import PropertyPage from "./services/PropertyPage.jsx";
-import EducationPage from "./services/EducationPage.jsx";
-import JobsPage from "./services/JobsPage.jsx";
-import BloodPage from "./services/BloodPage.jsx";
-import CourierPage from "./services/CourierPage.jsx";
-import CarRentalPage from "./services/CarRentalPage.jsx";
-import LaunchesPage from "./services/LaunchesPage.jsx";
-import ElectricityPage from "./services/ElectricityPage.jsx";
-import EmergencyPage from "./services/EmergencyPage.jsx";
-import NewsPage from "./services/NewsPage.jsx";
-import NoticesPage from "./services/NoticesPage.jsx";
-import UpdatesPage from "./services/UpdatesPage.jsx";
-import FaqsPage from "./services/FaqsPage.jsx";
-import HomeBannersPage from "./services/HomeBannersPage.jsx";
-import HomeServiceShortcutsPage from "./services/HomeServiceShortcutsPage.jsx";
-import NotificationsPage from "./services/NotificationsPage.jsx";
-import MessagesPage from "./services/MessagesPage.jsx";
-import PaymentsPage from "./services/PaymentsPage.jsx";
-import SmsSettingsPage from "./services/SmsSettingsPage.jsx";
-import EmailSettingsPage from "./services/EmailSettingsPage.jsx";
-import TelegramSettingsPage from "./services/TelegramSettingsPage.jsx";
-import ProfilePage from "./ProfilePage.jsx";
-import ServicePage from "./services/ServicePage.jsx";
-import FoodAdminPage from "./services/FoodAdminPage.jsx";
-import FoodDeliverySettingsPage from "./services/FoodDeliverySettingsPage.jsx";
-import MedicinePaymentSettingsPage from "./services/MedicinePaymentSettingsPage.jsx";
-import { GasDealersPage, GasOrdersPage, GasOverviewPage, GasProductsPage, GasSettingsPage } from "./services/GasDeliveryAdminPage.jsx";
-import GasAccountsPage from "./services/GasAccountsPage.jsx";
-import MarketShoppingAdminPage from "./services/MarketShoppingAdminPage.jsx";
-import RiderAdminPage from "./services/RiderAdminPage.jsx";
-import RiderSettingsPage from "./services/RiderSettingsPage.jsx";
-import SupportSettingsPage from "./services/SupportSettingsPage.jsx";
-import ReferralsPage from "./services/ReferralsPage.jsx";
-import SupportTicketsPage from "./services/SupportTicketsPage.jsx";
-import OrderSupportChatsPage from "./services/OrderSupportChatsPage.jsx";
-import MapSettingsPage from "./services/MapSettingsPage.jsx";
-import AppVersionSettingsPage from "./services/AppVersionSettingsPage.jsx";
-import DeliveryIncomePage from "./services/DeliveryIncomePage.jsx";
-import DeliveryLocationRequestsPage from "./services/DeliveryLocationRequestsPage.jsx";
-import AiSocialAutomationPage from "./services/AiSocialAutomationPage.jsx";
-import AnalyticsPage from "./AnalyticsPage.jsx";
+const UsersPage = lazy(() => import("./UsersPage.jsx"));
+const StaffManagementPage = lazy(() => import("./StaffManagementPage.jsx"));
+const WorkersPage = lazy(() => import("./services/WorkersPage.jsx"));
+const BusinessesPage = lazy(() => import("./services/BusinessesPage.jsx"));
+const MarketplacePage = lazy(() => import("./services/MarketplacePage.jsx"));
+const DoctorsPage = lazy(() => import("./services/DoctorsPage.jsx"));
+const DiagnosticsPage = lazy(() => import("./services/DiagnosticsPage.jsx"));
+const HospitalsPage = lazy(() => import("./services/HospitalsPage.jsx"));
+const HotelsPage = lazy(() => import("./services/HotelsPage.jsx"));
+const ToursPage = lazy(() => import("./services/ToursPage.jsx"));
+const TourStaffDashboard = lazy(() => import("./services/TourStaffDashboard.jsx"));
+const RestaurantsPage = lazy(() => import("./services/RestaurantsPage.jsx"));
+const PropertyPage = lazy(() => import("./services/PropertyPage.jsx"));
+const EducationPage = lazy(() => import("./services/EducationPage.jsx"));
+const JobsPage = lazy(() => import("./services/JobsPage.jsx"));
+const BloodPage = lazy(() => import("./services/BloodPage.jsx"));
+const CourierPage = lazy(() => import("./services/CourierPage.jsx"));
+const CarRentalPage = lazy(() => import("./services/CarRentalPage.jsx"));
+const LaunchesPage = lazy(() => import("./services/LaunchesPage.jsx"));
+const ElectricityPage = lazy(() => import("./services/ElectricityPage.jsx"));
+const EmergencyPage = lazy(() => import("./services/EmergencyPage.jsx"));
+const NewsPage = lazy(() => import("./services/NewsPage.jsx"));
+const NoticesPage = lazy(() => import("./services/NoticesPage.jsx"));
+const UpdatesPage = lazy(() => import("./services/UpdatesPage.jsx"));
+const FaqsPage = lazy(() => import("./services/FaqsPage.jsx"));
+const HomeBannersPage = lazy(() => import("./services/HomeBannersPage.jsx"));
+const HomeServiceShortcutsPage = lazy(() => import("./services/HomeServiceShortcutsPage.jsx"));
+const NotificationsPage = lazy(() => import("./services/NotificationsPage.jsx"));
+const MessagesPage = lazy(() => import("./services/MessagesPage.jsx"));
+const PaymentsPage = lazy(() => import("./services/PaymentsPage.jsx"));
+const SmsSettingsPage = lazy(() => import("./services/SmsSettingsPage.jsx"));
+const EmailSettingsPage = lazy(() => import("./services/EmailSettingsPage.jsx"));
+const TelegramSettingsPage = lazy(() => import("./services/TelegramSettingsPage.jsx"));
+const ProfilePage = lazy(() => import("./ProfilePage.jsx"));
+const ServicePage = lazy(() => import("./services/ServicePage.jsx"));
+const FoodAdminPage = lazy(() => import("./services/FoodAdminPage.jsx"));
+const FoodDeliverySettingsPage = lazy(() => import("./services/FoodDeliverySettingsPage.jsx"));
+const MedicinePaymentSettingsPage = lazy(() => import("./services/MedicinePaymentSettingsPage.jsx"));
+const GasDealersPage = lazy(() => import("./services/GasDeliveryAdminPage.jsx").then((m) => ({ default: m.GasDealersPage })));
+const GasOrdersPage = lazy(() => import("./services/GasDeliveryAdminPage.jsx").then((m) => ({ default: m.GasOrdersPage })));
+const GasOverviewPage = lazy(() => import("./services/GasDeliveryAdminPage.jsx").then((m) => ({ default: m.GasOverviewPage })));
+const GasProductsPage = lazy(() => import("./services/GasDeliveryAdminPage.jsx").then((m) => ({ default: m.GasProductsPage })));
+const GasSettingsPage = lazy(() => import("./services/GasDeliveryAdminPage.jsx").then((m) => ({ default: m.GasSettingsPage })));
+const GasAccountsPage = lazy(() => import("./services/GasAccountsPage.jsx"));
+const MarketShoppingAdminPage = lazy(() => import("./services/MarketShoppingAdminPage.jsx"));
+const RiderAdminPage = lazy(() => import("./services/RiderAdminPage.jsx"));
+const RiderSettingsPage = lazy(() => import("./services/RiderSettingsPage.jsx"));
+const SupportSettingsPage = lazy(() => import("./services/SupportSettingsPage.jsx"));
+const ReferralsPage = lazy(() => import("./services/ReferralsPage.jsx"));
+const SupportTicketsPage = lazy(() => import("./services/SupportTicketsPage.jsx"));
+const OrderSupportChatsPage = lazy(() => import("./services/OrderSupportChatsPage.jsx"));
+const MapSettingsPage = lazy(() => import("./services/MapSettingsPage.jsx"));
+const AppVersionSettingsPage = lazy(() => import("./services/AppVersionSettingsPage.jsx"));
+const DeliveryIncomePage = lazy(() => import("./services/DeliveryIncomePage.jsx"));
+const DeliveryLocationRequestsPage = lazy(() => import("./services/DeliveryLocationRequestsPage.jsx"));
+const AiSocialAutomationPage = lazy(() => import("./services/AiSocialAutomationPage.jsx"));
+const AnalyticsPage = lazy(() => import("./AnalyticsPage.jsx"));
 
 const MODULE_ALIASES = {
   ai_social: "ai-social",
@@ -68,6 +73,15 @@ const MODULE_ALIASES = {
 
 function normalizeModuleSlug(slug) {
   return MODULE_ALIASES[slug] || slug || "dashboard";
+}
+
+function isTourOnlyStaff(admin) {
+  if (!admin || admin.is_super) return false;
+  const assigned = Object.entries(admin.permissions || {})
+    .filter(([, actions]) => Array.isArray(actions) && actions.length)
+    .map(([slug]) => slug)
+    .filter((slug) => slug !== "dashboard" && slug !== "profile");
+  return assigned.length === 1 && assigned[0] === "tours";
 }
 
 function moduleSlugFromPath() {
@@ -269,7 +283,7 @@ function isEditingAdminPage() {
   return false;
 }
 
-const CARD = "rounded-2xl border border-[#ececec] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]";
+const CARD = "rounded-2xl border border-[#e7e9ee] bg-white";
 const TD = "px-4 py-3 text-[#374151]";
 const DONUT = ["#ee0012", "#111827", "#f87171", "#6b7280", "#fca5a5", "#d1d5db"];
 const SERIES = [
@@ -286,7 +300,7 @@ const DASH_CSS = `
 @keyframes dashDraw{to{stroke-dashoffset:0}}
 @keyframes dashGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes dashGrowX{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes dashRing{0%{box-shadow:0 0 0 0 rgba(238,0,18,.45)}100%{box-shadow:0 0 0 10px rgba(238,0,18,0)}}
+@keyframes dashRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 .dash-rise{opacity:0;animation:dashRise .55s cubic-bezier(.2,.8,.2,1) var(--d,0ms) forwards}
 .dash-fade{animation:dashFade .25s ease both}
 .dash-pop{animation:dashPop .35s cubic-bezier(.2,.8,.2,1) both}
@@ -964,6 +978,7 @@ export default function DashboardPage({ token, onLogout }) {
   const [soundReady, setSoundReady] = useState(false);
   const [soundEnabled] = useState(readAlertSoundPreference);
   const [notificationReady, setNotificationReady] = useState(typeof Notification !== "undefined" && Notification.permission === "granted");
+  const tourOnly = isTourOnlyStaff(admin);
   const alertCountersRef = useRef(readStoredCounters());
   const audioRef = useRef(null);
   const titleTimerRef = useRef(null);
@@ -1140,7 +1155,7 @@ export default function DashboardPage({ token, onLogout }) {
 
   useEffect(() => {
     const loadStats = async () => {
-      if (activeModule !== "dashboard") return;
+      if (activeModule !== "dashboard" || !admin || tourOnly) return;
       try {
         const data = await apiRequest("/admin/stats", { token });
         setDashboardStats({ ...(data.stats || {}), charts: data.charts || {} });
@@ -1150,7 +1165,7 @@ export default function DashboardPage({ token, onLogout }) {
       }
     };
     loadStats();
-  }, [activeModule, token]);
+  }, [activeModule, token, admin, tourOnly]);
 
   useEffect(() => {
     let latestVersion = null;
@@ -1185,7 +1200,7 @@ export default function DashboardPage({ token, onLogout }) {
         || changedModules.length === 0
         || changedModules.some((module) => monitoredSlugs.has(module));
       const locationOnlyUpdate = `${payload?.reason || ""}`.includes("riders/location");
-      if (shouldRefreshStats && !locationOnlyUpdate) {
+      if (shouldRefreshStats && !locationOnlyUpdate && !isTourOnlyStaff(admin)) {
         try {
           const data = await fetchAdminStatsSilently(token);
           applyStatsPayload(data, true);
@@ -1194,6 +1209,8 @@ export default function DashboardPage({ token, onLogout }) {
 
       refreshActivePage(payload);
     };
+
+    if (isTourOnlyStaff(admin)) return undefined;
 
     const stop = connectAdminLive({
       token,
@@ -1220,7 +1237,7 @@ export default function DashboardPage({ token, onLogout }) {
       window.removeEventListener("focusout", flushPending);
       document.removeEventListener("visibilitychange", flushPending);
     };
-  }, [token]);
+  }, [token, admin]);
 
   useEffect(() => {
     const loadModules = async () => {
@@ -1399,6 +1416,7 @@ export default function DashboardPage({ token, onLogout }) {
       onLogout={onLogout}
       modules={modules}
       activeKey={activeModule}
+      tourOnly={tourOnly}
       onSelectModule={(item) => setActiveModule(item.slug)}
     >
       <style>{DASH_CSS}</style>
@@ -1482,7 +1500,9 @@ export default function DashboardPage({ token, onLogout }) {
       {activeModule === "dashboard" && modulesLoaded && admin && (
         admin.is_super
           ? <DashboardOverview stats={dashboardStats} recent={dashboardRecent} onOpen={setActiveModule} liveStatus={liveStatus} />
-          : <StaffDashboardOverview modules={modules} stats={dashboardStats} onOpen={setActiveModule} />
+          : tourOnly
+            ? <TourStaffDashboard token={token} onOpen={setActiveModule} />
+            : <StaffDashboardOverview modules={modules} stats={dashboardStats} onOpen={setActiveModule} />
       )}
 
       {activeModule === "admins" && (
@@ -1588,7 +1608,7 @@ export default function DashboardPage({ token, onLogout }) {
           )
         )}
 
-      {ServiceComponent && activeAllowed && <ServiceComponent key={`${activeModule}-${liveVersion}`} token={token} onUnauthorized={onLogout} />}
+      {ServiceComponent && activeAllowed && <ServiceComponent key={activeModule === "profile" ? "profile" : `${activeModule}-${liveVersion}`} token={token} permissions={admin?.permissions || {}} isSuper={!!admin?.is_super} onUnauthorized={onLogout} />}
     </DashboardLayout>
   );
 }

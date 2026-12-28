@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Button from "../../components/Button.jsx";
 import Input from "../../components/Input.jsx";
 import { apiRequest } from "../../lib/api.js";
+import { formatDateTime } from "../../lib/formatters.js";
 
 const defaultForm = {
   is_enabled: false,
@@ -239,7 +240,7 @@ export default function EmailSettingsPage({ token, onUnauthorized }) {
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-[#64748b]">Last test</span>
-                <span className="text-right text-[#24324a]">{meta?.last_tested_at || "Not tested"}</span>
+                <span className="text-right text-[#24324a]">{meta?.last_tested_at ? formatDateTime(meta.last_tested_at) : "Not tested"}</span>
               </div>
               {meta?.last_test_result && (
                 <div className="rounded-[14px] bg-[#f8fafc] p-3 text-xs text-[#53637a]">{meta.last_test_result}</div>

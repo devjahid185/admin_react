@@ -5,7 +5,7 @@ import Pagination from "../../components/Pagination.jsx";
 import ResourceSelect from "../../components/ResourceSelect.jsx";
 import UserSelect from "../../components/UserSelect.jsx";
 import { apiRequest, apiUpload } from "../../lib/api.js";
-import { bdDateTimeInputToIso, toBdDateTimeInput } from "../../lib/formatters.js";
+import { bdDateTimeInputToIso, formatBdDate, toBdDateTimeInput } from "../../lib/formatters.js";
 import { loadGoogleMaps } from "../../lib/googleMaps.js";
 
 const DEFAULT_MAP_CENTER = { lat: 22.6859, lng: 90.6482 };
@@ -688,7 +688,7 @@ export default function RestaurantsPage({ token }) {
                       </span>
                       {(r.promotion_starts_at || r.promotion_ends_at) && (
                         <p className="text-[11px] text-[#64748b]">
-                          {r.promotion_starts_at ? String(r.promotion_starts_at).slice(0, 10) : "Now"} - {r.promotion_ends_at ? String(r.promotion_ends_at).slice(0, 10) : "Open"}
+                          {r.promotion_starts_at ? formatBdDate(r.promotion_starts_at) : "Now"} - {r.promotion_ends_at ? formatBdDate(r.promotion_ends_at) : "Open"}
                         </p>
                       )}
                     </div>

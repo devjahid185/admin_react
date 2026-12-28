@@ -91,7 +91,7 @@ const pageCss = `
 @keyframes fdRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fdFade{from{opacity:0}to{opacity:1}}
 @keyframes fdDraw{to{stroke-dashoffset:0}}
-@keyframes fdRing{0%{box-shadow:0 0 0 0 rgba(238,0,18,.4)}100%{box-shadow:0 0 0 8px rgba(238,0,18,0)}}
+@keyframes fdRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 .fd-rise{opacity:0;animation:fdRise .55s cubic-bezier(.2,.8,.2,1) var(--d,0ms) forwards}
 .fd-fade{animation:fdFade .3s ease both}
 .fd-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:fdDraw 1.4s ease-out .1s forwards}

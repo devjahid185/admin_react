@@ -1,161 +1,182 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest, apiUpload } from "../../lib/api.js";
+import { formatBdDate } from "../../lib/formatters.js";
+import TourEditorSheet from "./TourEditorSheet.jsx";
 
-const initialPartner = { name: "", phone: "", description: "", is_active: false };
-const initialPackage = {
+const emptyPartner = { name: "", phone: "", description: "", is_active: true };
+const emptyPackage = {
   tour_partner_id: "", title: "", destination: "", summary: "", itinerary: "",
   included: "", excluded: "", booking_terms: "", departure_point: "",
+  departure_weekday: null, departure_month_day: null, departure_time: "",
   duration_days: 1, duration_nights: 0, price_per_person: "", sort_order: 100, is_published: false,
 };
-const field = "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100";
-const label = "mb-1 block text-xs font-semibold text-slate-600";
-const statusLabels = { new: "নতুন", contacted: "যোগাযোগ হয়েছে", confirmed: "নিশ্চিত", completed: "সম্পন্ন", cancelled: "বাতিল" };
+const states = { new: "নতুন", contacted: "যোগাযোগ হয়েছে", confirmed: "নিশ্চিত", completed: "সম্পন্ন", cancelled: "বাতিল" };
+const money = (value) => `৳${Number(value || 0).toLocaleString("bn-BD")}`;
+const date = formatBdDate;
+const button = "rounded-2xl px-4 py-2.5 text-sm font-extrabold transition active:scale-[.98] disabled:opacity-50";
 
-function Input({ title, value, onChange, type = "text", required = false, min }) {
-  return <label className="block"><span className={label}>{title}</span><input className={field} type={type} min={min} value={value ?? ""} required={required} onChange={e => onChange(e.target.value)} /></label>;
-}
-
-function TextArea({ title, value, onChange, rows = 3 }) {
-  return <label className="block"><span className={label}>{title}</span><textarea className={field} rows={rows} value={value ?? ""} onChange={e => onChange(e.target.value)} /></label>;
-}
-
-export default function ToursPage({ token }) {
+export default function ToursPage({ token, permissions = {}, isSuper = false }) {
+  const actions = permissions.tours || [];
+  const canCreate = isSuper || actions.includes("create");
+  const canUpdate = isSuper || actions.includes("update");
+  const canDelete = isSuper || actions.includes("delete");
   const [data, setData] = useState({ partners: [], packages: [], bookings: [] });
-  const [tab, setTab] = useState("packages");
+  const [tab, setTab] = useState("bookings");
+  const [filter, setFilter] = useState("all");
+  const [editor, setEditor] = useState(null);
+  const [partner, setPartner] = useState(emptyPartner);
+  const [pkg, setPkg] = useState(emptyPackage);
+  const [partnerImage, setPartnerImage] = useState(null);
+  const [packageImage, setPackageImage] = useState(null);
+  const [galleryImages, setGalleryImages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [partner, setPartner] = useState(initialPartner);
-  const [partnerId, setPartnerId] = useState(null);
-  const [partnerImage, setPartnerImage] = useState(null);
-  const [pkg, setPkg] = useState(initialPackage);
-  const [packageId, setPackageId] = useState(null);
-  const [packageImage, setPackageImage] = useState(null);
-  const [galleryImages, setGalleryImages] = useState([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try { setData(await apiRequest("/admin/tours", { token })); setError(""); }
-    catch (e) { setError(e.message); }
+  const load = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoading(true);
+    try {
+      setData(await apiRequest("/admin/tours", { token }));
+      setError("");
+    } catch (err) { setError(err.message || "তথ্য পাওয়া যায়নি।"); }
     finally { setLoading(false); }
   }, [token]);
-  useEffect(() => { load(); }, [load]);
-  const changePartner = (key, value) => setPartner(p => ({ ...p, [key]: value }));
-  const changePackage = (key, value) => setPkg(p => ({ ...p, [key]: value }));
+  useEffect(() => { load(true); }, [load]);
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!editor && !busy) load(); }, 30000);
+    return () => window.clearInterval(timer);
+  }, [load, editor, busy]);
 
-  async function savePartner(e) {
-    e.preventDefault(); setBusy(true); setError("");
+  const newCount = Number(data.booking_counts?.new ?? data.bookings.filter((item) => item.status === "new").length);
+  const bookings = useMemo(() => data.bookings.filter((item) => filter === "all" || item.status === filter), [data.bookings, filter]);
+  const openPartner = (item = null) => {
+    setPartner(item ? { name: item.name, phone: item.phone || "", description: item.description || "", is_active: !!item.is_active } : emptyPartner);
+    setPartnerImage(null); setError("");
+    setEditor({ kind: "partner", id: item?.id || null });
+  };
+  const openPackage = (item = null) => {
+    setPkg(item ? { ...emptyPackage, ...item, tour_partner_id: String(item.tour_partner_id) } : emptyPackage);
+    setPackageImage(null); setGalleryImages([]); setError("");
+    setEditor({ kind: "package", id: item?.id || null });
+  };
+  const closeEditor = () => { if (!busy) { setEditor(null); setError(""); } };
+  const changePackage = (key, value) => setPkg((current) => ({
+    ...current, [key]: value,
+    ...(key === "departure_weekday" && value !== null ? { departure_month_day: null } : {}),
+    ...(key === "departure_month_day" && value !== null ? { departure_weekday: null } : {}),
+  }));
+  const upload = async (path, image) => {
+    const formData = new FormData();
+    formData.append("image", image);
+    await apiUpload(path, { token, formData });
+  };
+  const savePartner = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
     try {
-      const result = await apiRequest(partnerId ? `/admin/tours/partners/${partnerId}` : "/admin/tours/partners", {
-        token, method: partnerId ? "PUT" : "POST", body: partner,
+      const result = await apiRequest(editor.id ? `/admin/tours/partners/${editor.id}` : "/admin/tours/partners", {
+        token, method: editor.id ? "PUT" : "POST", body: partner,
       });
-      setPartnerId(result.partner.id);
-      if (partnerImage) {
-        const formData = new FormData(); formData.append("image", partnerImage);
-        await apiUpload(`/admin/tours/images/partner/${result.partner.id}`, { token, formData });
-      }
-      setPartner(initialPartner); setPartnerId(null); setPartnerImage(null); await load();
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
-  }
-
-  async function savePackage(e) {
-    e.preventDefault(); setBusy(true); setError("");
+      if (partnerImage) await upload(`/admin/tours/images/partner/${result.partner.id}`, partnerImage);
+      setEditor(null); await load();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const savePackage = async (event) => {
+    event.preventDefault(); setBusy(true); setError("");
     try {
       const body = {
         ...pkg, tour_partner_id: Number(pkg.tour_partner_id),
         duration_days: Number(pkg.duration_days), duration_nights: Number(pkg.duration_nights),
         price_per_person: Number(pkg.price_per_person), sort_order: Number(pkg.sort_order),
+        departure_weekday: pkg.departure_weekday === "" || pkg.departure_weekday == null ? null : Number(pkg.departure_weekday),
+        departure_month_day: pkg.departure_month_day === "" || pkg.departure_month_day == null ? null : Number(pkg.departure_month_day),
       };
-      const result = await apiRequest(packageId ? `/admin/tours/packages/${packageId}` : "/admin/tours/packages", {
-        token, method: packageId ? "PUT" : "POST", body,
+      const result = await apiRequest(editor.id ? `/admin/tours/packages/${editor.id}` : "/admin/tours/packages", {
+        token, method: editor.id ? "PUT" : "POST", body,
       });
-      setPackageId(result.package.id);
-      if (packageImage) {
-        const formData = new FormData(); formData.append("image", packageImage);
-        await apiUpload(`/admin/tours/images/package/${result.package.id}`, { token, formData });
-      }
-      for (const image of galleryImages) {
-        const formData = new FormData(); formData.append("image", image);
-        await apiUpload(`/admin/tours/images/package_photo/${result.package.id}`, { token, formData });
-      }
-      setPkg(initialPackage); setPackageId(null); setPackageImage(null); setGalleryImages([]); await load();
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
-  }
-
-  async function saveBooking(booking, status, adminNote) {
+      if (packageImage) await upload(`/admin/tours/images/package/${result.package.id}`, packageImage);
+      for (const image of galleryImages) await upload(`/admin/tours/images/package_photo/${result.package.id}`, image);
+      setEditor(null); await load();
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const saveBooking = async (item, status, adminNote) => {
     setBusy(true); setError("");
     try {
-      await apiRequest(`/admin/tours/bookings/${booking.id}`, { token, method: "PUT", body: { status, admin_note: adminNote } });
+      await apiRequest(`/admin/tours/bookings/${item.id}`, { token, method: "PUT", body: { status, admin_note: adminNote } });
       await load();
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
-  }
-
-  async function deletePhoto(id) {
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
+  const removePhoto = async (id) => {
     if (!window.confirm("এই ছবিটি সরাবেন?")) return;
-    setBusy(true);
+    setBusy(true); setError("");
     try { await apiRequest(`/admin/tours/photos/${id}`, { token, method: "DELETE" }); await load(); }
-    catch (e) { setError(e.message); } finally { setBusy(false); }
-  }
+    catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  };
 
-  return <div className="space-y-6 p-4 md:p-7">
-    <div className="rounded-2xl border border-red-100 bg-gradient-to-r from-red-50 to-white p-5">
-      <p className="text-xs font-bold uppercase tracking-widest text-red-600">Tour operations</p>
-      <h1 className="mt-1 text-2xl font-extrabold text-slate-900">ট্যুর ও ট্রাভেলস</h1>
-      <p className="mt-1 text-sm text-slate-600">পার্টনার ও প্যাকেজ প্রকাশ করুন। অনুরোধ এলে ফোনে কথা বলে বুকিং নিশ্চিত করুন। কোনো অনলাইন পেমেন্ট নেই।</p>
-      <div className="mt-4 flex flex-wrap gap-2">{[
-        ["packages", `প্যাকেজ (${data.packages.length})`], ["bookings", `বুকিং অনুরোধ (${data.bookings.filter(b => b.status === "new").length} নতুন)`],
-        ["partners", `পার্টনার (${data.partners.length})`],
-      ].map(([key, text]) => <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-full px-4 py-2 text-sm font-bold transition ${tab === key ? "bg-red-600 text-white shadow" : "bg-white text-slate-700 hover:bg-red-100"}`}>{text}</button>)}</div>
+  return <div className="mx-auto max-w-6xl space-y-4 pb-8">
+    <section className="rounded-[26px] bg-[#e23d3d] p-5 text-white shadow-[0_14px_32px_rgba(180,30,40,.17)] sm:p-7">
+      <p className="text-[11px] font-black tracking-[.22em] text-white/75">TOUR OPERATIONS</p>
+      <h1 className="mt-2 text-2xl font-black sm:text-3xl">ট্যুর ও ট্রাভেলস</h1>
+      <p className="mt-2 text-sm leading-6 text-white/85">বুকিং অনুরোধ, প্যাকেজ আর পার্টনার—সব এক জায়গায় নিয়ন্ত্রণ করুন।</p>
+      <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-lg">
+        {[[newCount, "নতুন অনুরোধ"], [data.packages.filter((item) => item.is_published).length, "চালু প্যাকেজ"], [data.partners.filter((item) => item.is_active).length, "সক্রিয় পার্টনার"]].map(([count, label]) =>
+          <div key={label} className="rounded-2xl bg-white/15 px-3 py-3"><p className="text-2xl font-black">{Number(count).toLocaleString("bn-BD")}</p><p className="mt-0.5 text-[11px] leading-4 text-white/90">{label}</p></div>
+        )}
+      </div>
+    </section>
+    <div className="sticky top-0 z-10 -mx-1 border-b border-red-100 bg-[#f8f9fb]/95 px-1 py-2 backdrop-blur">
+      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-white p-1.5 shadow-sm">
+        {[[ "bookings", `বুকিং ${newCount ? `· ${newCount}` : ""}` ], ["packages", "প্যাকেজ"], ["partners", "পার্টনার"]].map(([key, title]) =>
+          <button key={key} type="button" onClick={() => setTab(key)} className={`${button} px-2 ${tab === key ? "bg-red-600 text-white shadow-sm" : "text-slate-600"}`}>{title}</button>
+        )}
+      </div>
     </div>
-    {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {loading ? <p className="text-sm text-slate-500">লোড হচ্ছে…</p> : null}
+    {error && !editor && <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error} <button type="button" onClick={() => load(true)} className="font-bold underline">আবার চেষ্টা</button></p>}
+    {loading && <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">তথ্য আসছে…</p>}
 
-    {tab === "partners" && <div className="grid gap-5 xl:grid-cols-[420px_1fr]">
-      <form onSubmit={savePartner} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold">{partnerId ? "পার্টনার সম্পাদনা" : "নতুন পার্টনার"}</h2>
-        <Input title="কোম্পানির নাম" value={partner.name} required onChange={v => changePartner("name", v)} />
-        <Input title="যোগাযোগের নম্বর (শুধু admin দেখবে)" value={partner.phone} onChange={v => changePartner("phone", v)} />
-        <TextArea title="কোম্পানির পরিচিতি" value={partner.description} onChange={v => changePartner("description", v)} />
-        <label className="block"><span className={label}>লোগো (ঐচ্ছিক)</span><input className={field} type="file" accept="image/*" onChange={e => setPartnerImage(e.target.files?.[0] || null)} /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!partner.is_active} onChange={e => changePartner("is_active", e.target.checked)} /> অ্যাপে দেখানোর জন্য চালু</label>
-        <div className="flex gap-2"><button disabled={busy} className="rounded-xl bg-red-600 px-5 py-2.5 font-bold text-white disabled:opacity-50">সংরক্ষণ</button>{partnerId && <button type="button" onClick={() => { setPartnerId(null); setPartner(initialPartner); setPartnerImage(null); }} className="rounded-xl border px-4">বাতিল</button>}</div>
-      </form>
-      <div className="space-y-3">{data.partners.map(p => <div key={p.id} className="flex items-center justify-between gap-3 rounded-2xl border bg-white p-4 shadow-sm"><div className="flex items-center gap-3">{p.logo_url && <img src={p.logo_url} alt="" className="h-14 w-14 rounded-xl object-cover" />}<div><b>{p.name}</b><p className="text-xs text-slate-500">{p.is_active ? "চালু" : "বন্ধ"} · {p.phone || "নম্বর নেই"}</p></div></div><button className="rounded-xl border px-3 py-2 text-sm" onClick={() => { setPartnerId(p.id); setPartner({ name: p.name, phone: p.phone || "", description: p.description || "", is_active: p.is_active }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>সম্পাদনা</button></div>)}{!data.partners.length && <p className="rounded-xl border bg-white p-5 text-sm">আগে পার্টনার যোগ করুন।</p>}</div>
-    </div>}
+    {tab === "bookings" && !loading && <>
+      <div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-black text-slate-900">বুকিং অনুরোধ</h2><p className="text-xs text-slate-500">গ্রাহককে ফোন করে তথ্য যাচাই করুন</p></div><button type="button" onClick={() => load(true)} className={`${button} border border-slate-200 bg-white text-slate-700`}>রিফ্রেশ</button></div>
+      <div className="flex gap-2 overflow-x-auto pb-1">{[["all","সব"],["new","নতুন"],["contacted","যোগাযোগ"],["confirmed","নিশ্চিত"],["completed","সম্পন্ন"],["cancelled","বাতিল"]].map(([key,name]) => <button key={key} type="button" onClick={() => setFilter(key)} className={`${button} shrink-0 px-3.5 py-2 ${filter === key ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>{name}</button>)}</div>
+      <div className="grid gap-3 lg:grid-cols-2">{bookings.map((item) => <BookingCard key={`${item.id}-${item.updated_at}`} item={item} busy={busy} canUpdate={canUpdate} onSave={saveBooking} />)}</div>
+      {!bookings.length && <Empty text="এই বিভাগে এখন কোনো বুকিং নেই।" />}
+    </>}
 
-    {tab === "packages" && <div className="grid gap-5 xl:grid-cols-[440px_1fr]">
-      <form onSubmit={savePackage} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold">{packageId ? "প্যাকেজ সম্পাদনা" : "নতুন ট্যুর প্যাকেজ"}</h2>
-        <label className="block"><span className={label}>পার্টনার</span><select required className={field} value={pkg.tour_partner_id} onChange={e => changePackage("tour_partner_id", e.target.value)}><option value="">বেছে নিন</option>{data.partners.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <div className="grid gap-3 sm:grid-cols-2"><Input title="প্যাকেজের নাম" value={pkg.title} required onChange={v => changePackage("title", v)} /><Input title="গন্তব্য" value={pkg.destination} required onChange={v => changePackage("destination", v)} /></div>
-        <TextArea title="সংক্ষিপ্ত বিবরণ" value={pkg.summary} onChange={v => changePackage("summary", v)} />
-        <div className="grid grid-cols-3 gap-3"><Input title="দিন" type="number" min="1" value={pkg.duration_days} required onChange={v => changePackage("duration_days", v)} /><Input title="রাত" type="number" min="0" value={pkg.duration_nights} required onChange={v => changePackage("duration_nights", v)} /><Input title="প্রতি জনের দাম ৳" type="number" min="1" value={pkg.price_per_person} required onChange={v => changePackage("price_per_person", v)} /></div>
-        <Input title="যাত্রা শুরুর জায়গা" value={pkg.departure_point} onChange={v => changePackage("departure_point", v)} />
-        <TextArea title="দিনভিত্তিক ভ্রমণসূচি" rows={5} value={pkg.itinerary} onChange={v => changePackage("itinerary", v)} />
-        <div className="grid gap-3 sm:grid-cols-2"><TextArea title="দামের মধ্যে যা আছে" value={pkg.included} onChange={v => changePackage("included", v)} /><TextArea title="দামের বাইরে যা আছে" value={pkg.excluded} onChange={v => changePackage("excluded", v)} /></div>
-        <TextArea title="বুকিং ও বাতিলের শর্ত" value={pkg.booking_terms} onChange={v => changePackage("booking_terms", v)} />
-        <label className="block"><span className={label}>কভার ছবি</span><input className={field} type="file" accept="image/*" onChange={e => setPackageImage(e.target.files?.[0] || null)} /></label>
-        <label className="block"><span className={label}>বিস্তারিত পাতার আরও ছবি (একাধিক)</span><input className={field} type="file" accept="image/*" multiple onChange={e => setGalleryImages(Array.from(e.target.files || []))} /></label>
-        <div className="grid grid-cols-2 gap-3"><Input title="দেখানোর ক্রম" type="number" min="0" value={pkg.sort_order} onChange={v => changePackage("sort_order", v)} /><label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={!!pkg.is_published} onChange={e => changePackage("is_published", e.target.checked)} /> প্রকাশ করুন</label></div>
-        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">পার্টনার চালু এবং প্যাকেজ প্রকাশিত—দুটিই হলে অ্যাপে দেখা যাবে। ছবি ও সব তথ্য যাচাই করে প্রকাশ করুন।</p>
-        <div className="flex gap-2"><button disabled={busy} className="rounded-xl bg-red-600 px-5 py-2.5 font-bold text-white disabled:opacity-50">সংরক্ষণ</button>{packageId && <button type="button" onClick={() => { setPackageId(null); setPkg(initialPackage); setPackageImage(null); }} className="rounded-xl border px-4">বাতিল</button>}</div>
-      </form>
-      <div className="space-y-3">{data.packages.map(p => <div key={p.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">{p.cover_url && <img src={p.cover_url} alt="" className="h-40 w-full object-cover" />}<div className="flex items-start justify-between gap-3 p-4"><div><span className={`rounded-full px-2 py-1 text-xs font-bold ${p.is_published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{p.is_published ? "প্রকাশিত" : "খসড়া"}</span><h3 className="mt-2 font-bold text-slate-900">{p.title}</h3><p className="text-sm text-slate-600">{p.destination} · {p.duration_days} দিন {p.duration_nights} রাত · ৳{p.price_per_person}/জন</p><p className="text-xs text-slate-500">{p.partner?.name}</p></div><button className="rounded-xl border px-3 py-2 text-sm" onClick={() => { setPackageId(p.id); setPkg({ ...initialPackage, ...p, tour_partner_id: String(p.tour_partner_id) }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>সম্পাদনা</button></div>{p.photos?.length > 0 && <div className="flex flex-wrap gap-2 px-4 pb-4">{p.photos.map(photo => <div key={photo.id} className="relative"><img src={photo.image_url} alt="প্যাকেজের ছবি" className="h-16 w-20 rounded-lg object-cover" /><button type="button" disabled={busy} onClick={() => deletePhoto(photo.id)} className="absolute right-0 top-0 rounded-bl-lg bg-red-600 px-1 text-xs text-white" aria-label="ছবি সরান">×</button></div>)}</div>}</div>)}{!data.packages.length && <p className="rounded-xl border bg-white p-5 text-sm">এখনো প্যাকেজ নেই। আগে পার্টনার যোগ করে প্যাকেজ তৈরি করুন।</p>}</div>
-    </div>}
+    {tab === "packages" && !loading && <>
+      <div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-black text-slate-900">ট্যুর প্যাকেজ</h2><p className="text-xs text-slate-500">প্রকাশিত ও খসড়া প্যাকেজ</p></div>{canCreate && <button type="button" onClick={() => openPackage()} className={`${button} bg-red-600 text-white`}>+ নতুন প্যাকেজ</button>}</div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{data.packages.map((item) => <article key={item.id} className="overflow-hidden rounded-[22px] border border-slate-100 bg-white shadow-sm">
+        {item.cover_url ? <img src={item.cover_url} alt="" className="h-40 w-full object-cover" /> : <div className="grid h-32 place-items-center bg-red-50 text-sm font-bold text-red-500">কভার ছবি যোগ করুন</div>}
+        <div className="space-y-2 p-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-extrabold ${item.is_published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{item.is_published ? "প্রকাশিত" : "খসড়া"}</span><h3 className="text-lg font-black text-slate-900">{item.title}</h3><p className="text-sm text-slate-600">{item.destination} · {item.duration_days} দিন {item.duration_nights} রাত</p><p className="text-xs text-slate-500">{item.partner?.name || "পার্টনার নেই"}</p><div className="flex items-center justify-between gap-2 pt-2"><strong className="text-lg text-red-600">{money(item.price_per_person)}<span className="text-xs font-medium text-slate-500"> / জন</span></strong>{canUpdate && <button type="button" onClick={() => openPackage(item)} className={`${button} border border-red-100 bg-red-50 text-red-700`}>সম্পাদনা</button>}</div>
+          {!!item.photos?.length && <div className="flex gap-2 overflow-x-auto border-t border-slate-100 pt-3">{item.photos.map((photo) => <div key={photo.id} className="relative shrink-0"><img src={photo.image_url} alt="প্যাকেজের ছবি" className="h-16 w-20 rounded-xl object-cover" />{canDelete && <button type="button" onClick={() => removePhoto(photo.id)} disabled={busy} aria-label="ছবি সরান" className="absolute right-0 top-0 rounded-bl-lg bg-red-600 px-1.5 text-white">×</button>}</div>)}</div>}
+        </div>
+      </article>)}</div>
+      {!data.packages.length && <Empty text="এখনো কোনো প্যাকেজ নেই। আগে পার্টনার যোগ করুন।" />}
+    </>}
 
-    {tab === "bookings" && <div className="space-y-3">{data.bookings.map(b => <BookingCard key={`${b.id}-${b.updated_at}`} booking={b} disabled={busy} onSave={saveBooking} />)}{!data.bookings.length && <p className="rounded-xl border bg-white p-5 text-sm">এখনো কোনো বুকিং অনুরোধ নেই।</p>}</div>}
+    {tab === "partners" && !loading && <>
+      <div className="flex items-center justify-between gap-3"><div><h2 className="text-xl font-black text-slate-900">ট্যুর পার্টনার</h2><p className="text-xs text-slate-500">সক্রিয় পার্টনারের প্যাকেজ অ্যাপে দেখা যাবে</p></div>{canCreate && <button type="button" onClick={() => openPartner()} className={`${button} bg-red-600 text-white`}>+ নতুন পার্টনার</button>}</div>
+      <div className="grid gap-3 sm:grid-cols-2">{data.partners.map((item) => <article key={item.id} className="flex items-center gap-3 rounded-[22px] border border-slate-100 bg-white p-4 shadow-sm">{item.logo_url ? <img src={item.logo_url} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-red-50 text-2xl font-black text-red-600">{item.name?.charAt(0)}</div>}<div className="min-w-0 flex-1"><h3 className="truncate font-black text-slate-900">{item.name}</h3><p className="text-xs text-slate-500">{item.phone || "নম্বর দেওয়া হয়নি"}</p><span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${item.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{item.is_active ? "চালু" : "বন্ধ"}</span></div>{canUpdate && <button type="button" onClick={() => openPartner(item)} className={`${button} border border-red-100 bg-red-50 px-3 text-red-700`}>এডিট</button>}</article>)}</div>
+      {!data.partners.length && <Empty text="এখনো পার্টনার যোগ করা হয়নি।" />}
+    </>}
+
+    {editor && <TourEditorSheet kind={editor.kind} editing={!!editor.id} partner={partner} pkg={pkg} partners={data.partners} busy={busy} error={error} canUpload={canCreate} onClose={closeEditor} onSave={editor.kind === "partner" ? savePartner : savePackage} onPartnerChange={(key,value) => setPartner((current) => ({ ...current, [key]: value }))} onPackageChange={changePackage} onPartnerImage={setPartnerImage} onPackageImage={setPackageImage} onGalleryImages={setGalleryImages} />}
   </div>;
 }
 
-function BookingCard({ booking, disabled, onSave }) {
-  const [status, setStatus] = useState(booking.status);
-  const [note, setNote] = useState(booking.admin_note || "");
-  return <div className="grid gap-4 rounded-2xl border bg-white p-5 shadow-sm lg:grid-cols-[1fr_280px]">
-    <div><div className="flex flex-wrap items-center gap-2"><b className="text-slate-900">#{booking.id} · {booking.package_title_snapshot}</b><span className="rounded-full bg-red-50 px-2 py-1 text-xs font-bold text-red-700">{statusLabels[booking.status]}</span></div>
-      <p className="mt-2 text-sm text-slate-700">{booking.customer_name} · <a className="font-bold text-red-600" href={`tel:${booking.customer_phone}`}>{booking.customer_phone}</a></p>
-      <p className="text-sm text-slate-600">তারিখ: {String(booking.preferred_date).slice(0, 10)} · বড় {booking.adult_count} · শিশু {booking.child_count} · দেখানো দাম ৳{booking.price_per_person_snapshot}/জন</p>
-      {booking.note && <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm">{booking.note}</p>}
-    </div>
-    <div className="space-y-2"><select className={field} value={status} onChange={e => setStatus(e.target.value)}>{Object.entries(statusLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select><textarea className={field} rows="2" placeholder="Admin note" value={note} onChange={e => setNote(e.target.value)} /><button disabled={disabled} onClick={() => onSave(booking, status, note)} className="w-full rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">অবস্থা সংরক্ষণ</button></div>
-  </div>;
+function Empty({ text }) {
+  return <div className="rounded-[22px] border border-dashed border-red-200 bg-white p-8 text-center text-sm text-slate-500">{text}</div>;
+}
+
+function BookingCard({ item, busy, canUpdate, onSave }) {
+  const [status, setStatus] = useState(item.status);
+  const [note, setNote] = useState(item.admin_note || "");
+  const changed = status !== item.status || note !== (item.admin_note || "");
+  return <article className="rounded-[22px] border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-bold text-slate-500">বুকিং #{item.id} · {date(item.created_at)}</p><h3 className="mt-1 text-lg font-black text-slate-900">{item.package_title_snapshot}</h3></div><span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${item.status === "new" ? "bg-red-50 text-red-700" : item.status === "confirmed" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{states[item.status] || item.status}</span></div>
+    <div className="mt-4 rounded-2xl bg-slate-50 p-3.5"><p className="font-bold text-slate-900">{item.customer_name}</p><p className="mt-1 text-sm text-slate-600">যাত্রা {date(item.preferred_date)} · বড় {item.adult_count} · শিশু {item.child_count}</p><p className="mt-1 text-sm font-bold text-red-600">{money(item.price_per_person_snapshot)} / জন</p>{item.note && <p className="mt-2 border-t border-slate-200 pt-2 text-sm text-slate-700">গ্রাহকের কথা: {item.note}</p>}</div>
+    <a href={`tel:${item.customer_phone}`} className="mt-3 flex min-h-11 items-center justify-center rounded-2xl border border-red-200 bg-red-50 text-sm font-extrabold text-red-700">☎ {item.customer_phone} · কল করুন</a>
+    {canUpdate && <div className="mt-3 space-y-2"><div className="grid grid-cols-[1fr_auto] gap-2"><select aria-label="বুকিংয়ের অবস্থা" value={status} onChange={(event) => setStatus(event.target.value)} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-bold">{Object.entries(states).map(([key,value]) => <option key={key} value={key}>{value}</option>)}</select><button type="button" disabled={busy || !changed} onClick={() => onSave(item,status,note)} className={`${button} bg-red-600 text-white`}>সংরক্ষণ</button></div><textarea aria-label="অ্যাডমিনের নোট" placeholder="অ্যাডমিনের নোট (ঐচ্ছিক)" value={note} onChange={(event) => setNote(event.target.value)} rows={2} className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2.5 text-sm" /></div>}
+  </article>;
 }

@@ -1,10 +1,24 @@
 export const BD_TIME_ZONE = "Asia/Dhaka";
 export const BD_UTC_OFFSET = "+06:00";
 
+export function parseApiTimestamp(value) {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (value === null || value === undefined || value === "") return null;
+  const raw = String(value).trim();
+  // Calendar dates are already Bangladesh dates, not UTC instants.
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+    ? `${raw}T00:00:00${BD_UTC_OFFSET}`
+    : /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(raw)
+      ? `${raw.replace(" ", "T")}Z`
+      : raw;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function formatDateTime(value) {
   if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const date = parseApiTimestamp(value);
+  if (!date) return String(value);
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
@@ -18,8 +32,8 @@ export function formatDateTime(value) {
 
 export function formatShortDateTime(value) {
   if (!value) return "-";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
+  const date = parseApiTimestamp(value);
+  if (!date) return String(value);
   return new Intl.DateTimeFormat("en-BD", {
     month: "short",
     day: "numeric",
@@ -31,8 +45,8 @@ export function formatShortDateTime(value) {
 }
 
 export function formatBdTime(value = new Date()) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
+  const date = parseApiTimestamp(value);
+  if (!date) return "-";
   return new Intl.DateTimeFormat("en-BD", {
     hour: "numeric",
     minute: "2-digit",
@@ -43,8 +57,8 @@ export function formatBdTime(value = new Date()) {
 }
 
 function bdParts(value) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
+  const date = parseApiTimestamp(value);
+  if (!date) return null;
   return Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       year: "numeric",
@@ -64,6 +78,21 @@ function bdParts(value) {
 export function formatBdDateInput(value = new Date()) {
   const parts = bdParts(value);
   return parts ? `${parts.year}-${parts.month}-${parts.day}` : "";
+}
+
+export function formatBdMonthInput(value = new Date()) {
+  return formatBdDateInput(value).slice(0, 7);
+}
+
+export function formatBdDate(value, locale = "bn-BD") {
+  const date = parseApiTimestamp(value);
+  if (!date) return value ? String(value) : "—";
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: BD_TIME_ZONE,
+  }).format(date);
 }
 
 export function toBdDateTimeInput(value) {

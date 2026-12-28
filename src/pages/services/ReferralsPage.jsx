@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "../../lib/api.js";
+import { apiRequest, apiUpload } from "../../lib/api.js";
+import { bdDateTimeInputToIso, formatBdDate, toBdDateTimeInput } from "../../lib/formatters.js";
 
 const blank = {
   name: "ভোলাবাসী বন্ধু আমন্ত্রণ", is_active: false,
@@ -9,7 +10,7 @@ const blank = {
 };
 
 const money = (value) => `৳${Number(value || 0).toLocaleString("bn-BD", { maximumFractionDigits: 2 })}`;
-const date = (value) => value ? new Date(value).toLocaleDateString("bn-BD") : "—";
+const date = formatBdDate;
 const status = { joined: "সাইন আপ করেছেন", qualified: "প্রথম অর্ডার সম্পন্ন", ineligible: "শর্ত পূরণ হয়নি", reversed: "বাতিল", issued: "প্রস্তুত", review_required: "পর্যালোচনা প্রয়োজন" };
 
 export default function ReferralsPage({ token }) {
@@ -19,11 +20,15 @@ export default function ReferralsPage({ token }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
+  const [video, setVideo] = useState({ is_enabled: false, video_url: null, title: "", description: "" });
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoBusy, setVideoBusy] = useState(false);
 
   const load = async (nextPage = page) => {
     try {
       const result = await apiRequest(`/admin/referrals?page=${nextPage}`, { token });
       setData(result);
+      if (result.video) setVideo(result.video);
       setPage(nextPage);
     } catch (err) { setError(err.message || "তথ্য লোড করা যাচ্ছে না।"); }
   };
@@ -33,8 +38,8 @@ export default function ReferralsPage({ token }) {
   const edit = (campaign) => {
     setEditingId(campaign.id);
     setForm({ ...blank, ...campaign,
-      starts_at: campaign.starts_at ? campaign.starts_at.slice(0, 16) : "",
-      ends_at: campaign.ends_at ? campaign.ends_at.slice(0, 16) : "",
+      starts_at: toBdDateTimeInput(campaign.starts_at),
+      ends_at: toBdDateTimeInput(campaign.ends_at),
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -50,14 +55,48 @@ export default function ReferralsPage({ token }) {
       reward_expiry_days: Number(form.reward_expiry_days || 30),
       budget: form.budget === "" ? null : Number(form.budget),
       max_referrals_per_user: form.max_referrals_per_user === "" ? null : Number(form.max_referrals_per_user),
-      starts_at: form.starts_at || null,
-      ends_at: form.ends_at || null,
+      starts_at: bdDateTimeInputToIso(form.starts_at),
+      ends_at: bdDateTimeInputToIso(form.ends_at),
     };
     try {
       await apiRequest(editingId ? `/admin/referrals/campaigns/${editingId}` : "/admin/referrals/campaigns", { method: editingId ? "PUT" : "POST", token, body });
       setEditingId(null); setForm(blank); await load(1);
     } catch (err) { setError(err.message || "সেভ করা যায়নি।"); }
     finally { setBusy(false); }
+  };
+
+  const saveVideo = async () => {
+    setVideoBusy(true); setError("");
+    try {
+      const result = await apiRequest("/admin/referrals/video", { method: "PUT", token, body: {
+        is_enabled: Boolean(video.is_enabled), title: video.title.trim(), description: video.description.trim(),
+      } });
+      setVideo(result.video);
+    } catch (err) { setError(err.message || "ভিডিও সেটিংস সেভ করা যায়নি।"); }
+    finally { setVideoBusy(false); }
+  };
+
+  const uploadVideo = async () => {
+    if (!videoFile) return;
+    if (videoFile.size > 100 * 1024 * 1024) { setError("ভিডিও ১০০ MB-এর মধ্যে হতে হবে।"); return; }
+    setVideoBusy(true); setError("");
+    try {
+      const formData = new FormData();
+      formData.append("video", videoFile);
+      const result = await apiUpload("/admin/referrals/video/upload", { token, formData });
+      setVideo(result.video); setVideoFile(null);
+    } catch (err) { setError(err.message || "ভিডিও আপলোড করা যায়নি।"); }
+    finally { setVideoBusy(false); }
+  };
+
+  const removeVideo = async () => {
+    if (!window.confirm("রেফার পেজ থেকে ভিডিওটি সরাবেন?")) return;
+    setVideoBusy(true); setError("");
+    try {
+      const result = await apiRequest("/admin/referrals/video", { method: "DELETE", token });
+      setVideo(result.video); setVideoFile(null);
+    } catch (err) { setError(err.message || "ভিডিও সরানো যায়নি।"); }
+    finally { setVideoBusy(false); }
   };
 
   const stats = data?.stats || {};
@@ -77,6 +116,36 @@ export default function ReferralsPage({ token }) {
       <h2 className="mt-2 text-2xl font-black">বন্ধু আমন্ত্রণ ক্যাম্পেইন</h2>
       <p className="mt-2 max-w-2xl text-sm text-slate-600">প্রথম যোগ্য food order delivered হলে inviter reward চালু হবে। প্রতিটি reward নির্দিষ্ট অ্যাকাউন্ট ও অর্ডারের সঙ্গে যুক্ত থাকবে।</p>
     </div>
+    {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+
+    <section className="grid gap-5 rounded-3xl border border-[#f2d3d5] bg-white p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
+      <div className="space-y-4">
+        <div><p className="text-xs font-black uppercase tracking-[.18em] text-[#ee0012]">Referral guide</p>
+          <h3 className="mt-1 text-xl font-black text-slate-900">রেফার পেজের ভিডিও</h3>
+          <p className="mt-1 text-sm text-slate-500">অ্যাপে ভিডিও দেখানো, নতুন ভিডিও দেওয়া ও শিরোনাম এখান থেকে নিয়ন্ত্রণ করুন।</p></div>
+        <label className="flex items-center gap-3 rounded-xl bg-red-50 p-3 text-sm font-bold text-red-900">
+          <input type="checkbox" checked={Boolean(video.is_enabled)} onChange={e => setVideo(current => ({ ...current, is_enabled: e.target.checked }))} /> অ্যাপে ভিডিও দেখান
+        </label>
+        <label className="block text-sm font-bold text-slate-700">ভিডিওর শিরোনাম
+          <input className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" value={video.title || ""} onChange={e => setVideo(current => ({ ...current, title: e.target.value }))} maxLength={160} />
+        </label>
+        <label className="block text-sm font-bold text-slate-700">সংক্ষিপ্ত বিবরণ
+          <textarea className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5" rows={2} value={video.description || ""} onChange={e => setVideo(current => ({ ...current, description: e.target.value }))} maxLength={500} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={videoBusy || !video.title?.trim()} onClick={saveVideo} className="rounded-xl bg-[#ee0012] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">{videoBusy ? "অপেক্ষা করুন…" : "সেটিংস সেভ করুন"}</button>
+          {video.video_url && <button type="button" disabled={videoBusy} onClick={removeVideo} className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 disabled:opacity-50">ভিডিও সরান</button>}
+        </div>
+      </div>
+      <div className="space-y-3 rounded-2xl bg-slate-50 p-4">
+        {video.video_url ? <video key={video.video_url} src={video.video_url} controls preload="metadata" playsInline className="mx-auto max-h-[320px] w-full rounded-xl bg-black object-contain" />
+          : <div className="grid h-40 place-items-center rounded-xl border border-dashed border-slate-300 text-sm text-slate-500">কোনো ভিডিও নেই</div>}
+        <p className="text-xs font-semibold text-slate-500">MP4 ভিডিও, সর্বোচ্চ ১০০ MB। আপলোড করলে আগের ভিডিও বদলে যাবে।</p>
+        <input type="file" accept="video/mp4,.mp4" onChange={e => setVideoFile(e.target.files?.[0] || null)} className="block w-full text-xs" />
+        {videoFile && <p className="text-xs text-slate-600">{videoFile.name} · {(videoFile.size / 1024 / 1024).toFixed(1)} MB</p>}
+        <button type="button" disabled={videoBusy || !videoFile} onClick={uploadVideo} className="w-full rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-[#ee0012] disabled:opacity-50">নতুন ভিডিও আপলোড করুন</button>
+      </div>
+    </section>
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {[["আমন্ত্রিত", stats.joined], ["সম্পন্ন", stats.qualified], ["অপেক্ষমাণ", stats.pending], ["ইস্যু করা", money(stats.issued_amount)], ["ব্যবহৃত", money(stats.used_amount)]].map(([label, value]) =>
@@ -98,7 +167,6 @@ export default function ReferralsPage({ token }) {
         {field("শেষ", "ends_at", "datetime-local")}
       </div>
       <p className="mt-4 text-xs text-slate-500">কোনো user আমন্ত্রিত হওয়ার পর ওই campaign-এর reward-এর পরিমাণ বদলানো যাবে না। নতুন অফারের জন্য নতুন campaign তৈরি করুন।</p>
-      {error && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       <div className="mt-5 flex gap-3"><button disabled={busy} className="rounded-xl bg-[#ee0012] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{busy ? "সেভ হচ্ছে…" : "ক্যাম্পেইন সেভ করুন"}</button>{editingId && <button type="button" className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold" onClick={() => { setEditingId(null); setForm(blank); }}>বাতিল</button>}</div>
     </form>
 

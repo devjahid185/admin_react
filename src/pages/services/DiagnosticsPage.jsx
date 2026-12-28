@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest, apiUpload } from "../../lib/api.js";
+import { formatDateTime } from "../../lib/formatters.js";
 
 const statusLabels = {
   submitted: "নতুন অনুরোধ", quoted: "দাম জানানো হয়েছে", confirmed: "নিশ্চিত",
@@ -102,7 +103,7 @@ export default function DiagnosticsPage({ token }) {
           {["submitted", "quoted", "confirmed", "sample_collected", "testing", "report_ready"].includes(selected.status) && <button disabled={busy} className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700" onClick={() => { if (window.confirm("অনুরোধ বাতিল করবেন?")) perform(() => apiRequest(`/admin/diagnostics/requests/${selected.id}/status`, { method: "PUT", token, body: { status: "cancelled" } })); }}>বাতিল</button>}
         </div>
         {["testing", "report_ready"].includes(selected.status) && <div className="space-y-2 border-t pt-4"><h3 className="font-black">ব্যক্তিগত রিপোর্ট আপলোড</h3><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={e => setFile(e.target.files?.[0] || null)} /><button className={primaryClass} disabled={!file || busy} onClick={() => perform(() => { const fd = new FormData(); fd.append("report", file); return apiUpload(`/admin/diagnostics/requests/${selected.id}/report`, { token, formData: fd }); })}>রিপোর্ট দিন</button><p className="text-xs text-slate-500">শুধু এই অনুরোধের রোগী ও অনুমতিপ্রাপ্ত অ্যাডমিন রিপোর্ট দেখতে পারবেন।</p></div>}
-        {selected.events?.length > 0 && <div className="border-t pt-4"><h3 className="font-black">অবস্থার ইতিহাস</h3>{selected.events.map(e => <p className="mt-2 text-xs text-slate-500" key={e.id}>{statusLabels[e.status] || e.status} · {new Date(e.created_at).toLocaleString("bn-BD")} {e.note ? `· ${e.note}` : ""}</p>)}</div>}
+        {selected.events?.length > 0 && <div className="border-t pt-4"><h3 className="font-black">অবস্থার ইতিহাস</h3>{selected.events.map(e => <p className="mt-2 text-xs text-slate-500" key={e.id}>{statusLabels[e.status] || e.status} · {formatDateTime(e.created_at)} {e.note ? `· ${e.note}` : ""}</p>)}</div>}
       </div>}</section>
     </div>}
 

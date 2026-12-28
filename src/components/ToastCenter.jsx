@@ -70,12 +70,12 @@ export default function ToastCenter() {
         return (
           <div
             key={item.id}
-            className={`pointer-events-auto w-full max-w-sm translate-y-0 rounded-[16px] border ${tone.border} bg-white/95 p-4 text-sm text-[#24324a] shadow-[0_18px_50px_rgba(15,23,42,0.16)] backdrop-blur animate-[toastIn_180ms_ease-out]`}
+            className={`toast-card pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-[16px] border ${tone.border} bg-white p-4 text-sm text-[#2b3140]`}
           >
             <div className="flex items-start gap-3">
               <span className={`mt-1 h-2.5 w-2.5 flex-none rounded-full ${tone.dot}`} />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-[#101827]">{item.title || tone.title}</p>
+                <p className="font-medium text-[#14171f]">{item.title || tone.title}</p>
                 <p className="mt-0.5 leading-5 text-[#53637a]">{item.message}</p>
               </div>
               <button
@@ -87,6 +87,7 @@ export default function ToastCenter() {
                 ×
               </button>
             </div>
+            <span className={`toast-timer absolute bottom-0 left-0 h-[3px] w-full ${tone.dot}`} style={{ animationDuration: `${item.duration}ms` }} aria-hidden="true" />
           </div>
         );
       })}

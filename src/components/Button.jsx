@@ -1,11 +1,11 @@
 export default function Button({ children, variant = "primary", className = "", ...props }) {
   const base =
-    "inline-flex items-center justify-center rounded-[14px] px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-red-600/20 disabled:cursor-not-allowed disabled:opacity-60";
+    "ui-btn inline-flex items-center justify-center gap-2 rounded-[13px] px-4 py-2.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-55";
   const styles = {
-    primary: "bg-[#ee0012] text-white shadow-sm shadow-red-900/10 hover:bg-[#d90010]",
+    primary: "ui-btn-primary bg-[#ee0012] text-white hover:bg-[#d6000f]",
     ghost:
-      "border border-[#dfe6ef] bg-white text-[#24324a] shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-700",
-    dark: "border border-white/10 bg-white/10 text-white hover:bg-white/15",
+      "ui-btn-ghost border border-[#e7e9ee] bg-white text-[#2b3140] hover:border-[#ee0012]/40 hover:bg-[#fff1f2] hover:text-[#ee0012]",
+    dark: "border border-white/20 bg-white/10 text-white hover:bg-white/20",
   };
 
   return (

@@ -16,15 +16,15 @@ export default function Pagination({
   const options = [10, 20, 50, 100];
 
   const buttonClass =
-    "rounded-[12px] border border-[#dfe6ef] bg-white px-3 py-1.5 text-sm font-semibold text-[#24324a] shadow-sm transition hover:border-red-200 hover:text-[#ee0012] disabled:opacity-40 disabled:hover:text-[#24324a]";
+    "ui-btn rounded-[12px] border border-[#e7e9ee] bg-white px-3.5 py-1.5 text-sm font-medium text-[#2b3140] hover:border-[#ee0012]/40 hover:bg-[#fff1f2] hover:text-[#ee0012] disabled:opacity-40 disabled:hover:border-[#e7e9ee] disabled:hover:bg-white disabled:hover:text-[#2b3140]";
 
   return (
-    <div className="flex flex-col gap-3 rounded-[16px] border border-[#dfe6ef] bg-white px-4 py-3 text-xs font-medium text-[#64748b] shadow-sm md:flex-row md:items-center md:justify-between">
+    <div className="flex flex-col gap-3 rounded-[16px] border border-[#e7e9ee] bg-white px-4 py-3 text-xs font-medium text-[#667085] md:flex-row md:items-center md:justify-between">
       <div className="flex items-center gap-2">
         <button className={buttonClass} onClick={() => canPrev && onPageChange?.(currentPage - 1)} disabled={!canPrev}>
           Prev
         </button>
-        <span className="rounded-[12px] bg-[#f8fafc] px-3 py-1.5">
+        <span className="rounded-[12px] bg-[#f6f7f9] px-3 py-1.5">
           Page {currentPage} of {safeLastPage}
         </span>
         <button className={buttonClass} onClick={() => canNext && onPageChange?.(currentPage + 1)} disabled={!canNext}>
@@ -35,7 +35,7 @@ export default function Pagination({
         <div className="flex items-center gap-2">
           <span>Rows</span>
           <select
-            className="rounded-[12px] border border-[#dfe6ef] px-2 py-1.5 text-sm"
+            className="rounded-[12px] border border-[#e7e9ee] px-2 py-1.5 text-sm"
             value={perPage}
             onChange={(e) => onPerPageChange?.(Number(e.target.value))}
           >
@@ -46,7 +46,7 @@ export default function Pagination({
             ))}
           </select>
         </div>
-        {showTotal && <span className="rounded-[12px] bg-red-50 px-3 py-1.5 font-semibold text-[#ee0012]">Total: {total}</span>}
+        {showTotal && <span className="rounded-[12px] bg-[#fff1f2] px-3 py-1.5 font-medium text-[#ee0012]">Total: {total}</span>}
       </div>
     </div>
   );

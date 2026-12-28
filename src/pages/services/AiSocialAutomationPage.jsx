@@ -42,7 +42,7 @@ const pageCss = `
 @keyframes aiRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @keyframes aiPop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes aiFade{from{opacity:0}to{opacity:1}}
-@keyframes aiRing{0%{box-shadow:0 0 0 0 rgba(238,0,18,.45)}100%{box-shadow:0 0 0 9px rgba(238,0,18,0)}}
+@keyframes aiRing{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}
 @keyframes aiDraw{to{stroke-dashoffset:0}}
 .ai-rise{opacity:0;animation:aiRise .55s cubic-bezier(.2,.8,.2,1) var(--d,0ms) forwards}
 .ai-pop{opacity:0;animation:aiPop .4s cubic-bezier(.2,.8,.2,1) var(--d,0ms) forwards}

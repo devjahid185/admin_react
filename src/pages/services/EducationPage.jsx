@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
-import BulkDeleteBar, { toggleSelectedId, toggleVisibleIds, visibleSelectionState } from "../../components/BulkDeleteBar.jsx";
-import Button from "../../components/Button.jsx";
+import { useCallback, useEffect, useState } from "react";
+import { toggleSelectedId, toggleVisibleIds, visibleSelectionState } from "../../components/BulkDeleteBar.jsx";
 import Pagination from "../../components/Pagination.jsx";
 import ResourceSelect from "../../components/ResourceSelect.jsx";
 import UserSelect from "../../components/UserSelect.jsx";
 import { apiRequest } from "../../lib/api.js";
 import EducationRequestsPanel from "./EducationRequestsPanel.jsx";
 import TeacherControlPanel from "./TeacherControlPanel.jsx";
+import { Btn, EducationShell, Empty, Notice, Pill, Sheet, Skeletons, delay, inputClass } from "./educationUi.jsx";
 
 const emptyForm = {
   user_id: "",
@@ -25,11 +25,10 @@ const emptyForm = {
 };
 
 export default function EducationPage({ token }) {
-  const [activeView, setActiveView] = useState(
-    ["institutes", "teachers"].includes(new URLSearchParams(window.location.search).get("tab"))
-      ? new URLSearchParams(window.location.search).get("tab")
-      : "requests",
-  );
+  const [activeView, setActiveView] = useState(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return ["institutes", "teachers", "requests"].includes(tab) ? tab : "teachers";
+  });
   const [records, setRecords] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -44,8 +43,9 @@ export default function EducationPage({ token }) {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [categories, setCategories] = useState([]);
+  const [saving, setSaving] = useState(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -63,22 +63,24 @@ export default function EducationPage({ token }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, page, perPage, token]);
 
-  const loadCategories = async () => {
+  const loadCategories = useCallback(async () => {
     try {
       const data = await apiRequest("/admin/resources/education-categories", { token });
       setCategories(data.data || []);
-    } catch (_) {}
-  };
+    } catch {
+      setCategories([]);
+    }
+  }, [token]);
 
   useEffect(() => {
     load();
-  }, [search, page, perPage, token]);
+  }, [load]);
 
   useEffect(() => {
     loadCategories();
-  }, [token]);
+  }, [loadCategories]);
 
   const openCreate = () => {
     setMode("create");
@@ -125,6 +127,7 @@ export default function EducationPage({ token }) {
       facilities: form.facilities ? form.facilities.split(",").map((s) => s.trim()).filter(Boolean) : [],
       status: form.status,
     };
+    setSaving(true);
     try {
       if (mode === "create") {
         const data = await apiRequest("/admin/resources/education", {
@@ -144,15 +147,22 @@ export default function EducationPage({ token }) {
       setModalOpen(false);
     } catch (err) {
       setError(err.message || "Save failed.");
+    } finally {
+      setSaving(false);
     }
   };
 
   const deleteInstitute = async (id) => {
-    await apiRequest(`/admin/resources/education/${id}`, { method: "DELETE", token });
-    setRecords((prev) => prev.filter((r) => r.id !== id));
-    setSelectedIds((prev) => toggleSelectedId(prev, id, false));
+    if (!window.confirm("Delete this institute? This action cannot be undone.")) return;
+    setError("");
+    try {
+      await apiRequest(`/admin/resources/education/${id}`, { method: "DELETE", token });
+      setRecords((prev) => prev.filter((r) => r.id !== id));
+      setSelectedIds((prev) => toggleSelectedId(prev, id, false));
+    } catch (err) {
+      setError(err.message || "Delete failed.");
+    }
   };
-
 
   const bulkDelete = async () => {
     const ids = Array.from(selectedIds);
@@ -179,96 +189,124 @@ export default function EducationPage({ token }) {
     return <TeacherControlPanel token={token} onShowInstitutes={() => setActiveView("institutes")} onShowRequests={() => setActiveView("requests")} />;
   }
 
-  return (
-    <div className="space-y-4">
-      {error && <div className="text-sm text-red-600">{error}</div>}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <input
-          placeholder="Search by name or district"
-          className="w-full md:max-w-sm rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-[#64748b]">Total: {meta?.total || records.length}</span>
-          <Button variant="ghost" onClick={() => setActiveView("requests")}>Education Requests</Button>
-          <Button variant="ghost" onClick={() => setActiveView("teachers")}>Teacher Control</Button>
-          <Button onClick={openCreate}>Add Institute</Button>
-        </div>
-      </div>
+  const categoryName = (id) => categories.find((c) => String(c.id) === String(id))?.name || id || "-";
+  const toggle = (id) => (event) => {
+    const checked = event.target.checked;
+    setSelectedIds((prev) => toggleSelectedId(prev, id, checked));
+  };
+  const selectAll = (
+    <input
+      type="checkbox"
+      className="h-5 w-5 accent-[#d51b31]"
+      checked={selectionState.allVisibleSelected}
+      ref={(input) => {
+        if (input) input.indeterminate = selectionState.someVisibleSelected;
+      }}
+      onChange={(e) => setSelectedIds((prev) => toggleVisibleIds(prev, records, e.target.checked))}
+      aria-label="Select all visible records"
+    />
+  );
+  const field = (key, label, { wide, type = "text", hint } = {}) => (
+    <label className={`block ${wide ? "sm:col-span-2" : ""}`}>
+      <span className="text-sm font-bold text-[#33415c]">{label}</span>
+      <input type={type} className={`${inputClass} mt-1.5`} value={form[key]} placeholder={hint} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+    </label>
+  );
 
-      <BulkDeleteBar
-        selectedCount={selectedIds.length}
-        deleting={bulkDeleting}
-        onClear={() => setSelectedIds([])}
-        onDelete={bulkDelete}
+  return (
+    <EducationShell
+      active="institutes"
+      onNavigate={setActiveView}
+      title="Education institutes"
+      description={`Total: ${meta?.total || records.length}`}
+      actions={<Btn tone="primary" className="w-full md:w-auto" onClick={openCreate}>Add Institute</Btn>}
+    >
+      {!modalOpen && <Notice>{error}</Notice>}
+      <input
+        type="search"
+        placeholder="Search by name or district"
+        aria-label="Search institutes"
+        className={`${inputClass} md:max-w-md`}
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(1);
+        }}
       />
-      <div className="overflow-x-auto rounded-[16px] border border-[#dfe6ef] bg-white shadow-sm">
-        <table className="min-w-[980px] w-full text-xs md:text-sm">
-          <thead className="bg-[#f8fafc] text-[#53637a]">
-            <tr>
-              <th className="w-10 px-3 py-2 md:px-4">
-                <input
-                  type="checkbox"
-                  checked={selectionState.allVisibleSelected}
-                  ref={(input) => {
-                    if (input) input.indeterminate = selectionState.someVisibleSelected;
-                  }}
-                  onChange={(e) => setSelectedIds((prev) => toggleVisibleIds(prev, records, e.target.checked))}
-                  aria-label="Select all visible records"
-                />
-              </th>
-              <th className="text-left px-3 py-2 md:px-4">ID</th>
-              <th className="text-left px-3 py-2 md:px-4">Name</th>
-              <th className="text-left px-3 py-2 md:px-4">Category</th>
-              <th className="text-left px-3 py-2 md:px-4">Type</th>
-              <th className="text-left px-3 py-2 md:px-4">Phone</th>
-              <th className="text-left px-3 py-2 md:px-4">District</th>
-              <th className="text-right px-3 py-2 md:px-4">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((e) => (
-              <tr key={e.id} className="border-t border-[#edf1f6]">
-                <td className="px-3 py-2 md:px-4">
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(e.id)}
-                    onChange={(e) => setSelectedIds((prev) => toggleSelectedId(prev, e.id, e.target.checked))}
-                    aria-label={`Select record ${e.id}`}
-                  />
-                </td>
-                <td className="px-3 py-2 md:px-4">{e.id}</td>
-                <td className="px-3 py-2 md:px-4">{e.name}</td>
-                <td className="px-3 py-2 md:px-4">{e.category_id}</td>
-                <td className="px-3 py-2 md:px-4">{e.type || "-"}</td>
-                <td className="px-3 py-2 md:px-4">{e.phone || "-"}</td>
-                <td className="px-3 py-2 md:px-4">{e.district || "-"}</td>
-                <td className="px-3 py-2 md:px-4 md:text-right">
-                  <div className="flex flex-col md:flex-row md:justify-end gap-2">
-                    <Button variant="ghost" onClick={() => openEdit(e)}>
-                      Edit
-                    </Button>
-                    <Button variant="ghost" onClick={() => deleteInstitute(e.id)}>
-                      Delete
-                    </Button>
+
+      {selectedIds.length > 0 && (
+        <div className="edu-rise sticky top-2 z-20 flex items-center gap-2 rounded-2xl bg-[#172033] p-2 pl-4 text-white shadow-xl">
+          <span className="mr-auto text-sm font-bold">{selectedIds.length} selected</span>
+          <Btn onClick={() => setSelectedIds([])}>Clear</Btn>
+          <Btn tone="primary" busy={bulkDeleting} onClick={bulkDelete}>Delete</Btn>
+        </div>
+      )}
+
+      {loading && !records.length && <Skeletons />}
+      {!loading && !records.length && <Empty title="No institutes found." hint="Change the search or add a new institute." />}
+
+      {records.length > 0 && (
+        <>
+          {/* Mobile cards */}
+          <div className={`space-y-3 md:hidden ${loading ? "opacity-60" : ""}`}>
+            <label className="flex min-h-[44px] items-center gap-3 text-sm font-bold text-[#53637a]">{selectAll} Select all</label>
+            {records.map((e, i) => {
+              const checked = selectedIds.includes(e.id);
+              return (
+                <article key={e.id} style={delay(i)} className={`edu-rise rounded-2xl border p-4 transition-colors ${checked ? "border-[#d51b31] bg-[#fff5f6]" : "border-[#e6eaf0] bg-white"}`}>
+                  <label className="flex items-start gap-3">
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#d51b31]" checked={checked} onChange={toggle(e.id)} aria-label={`Select record ${e.id}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words font-black text-[#172033]">{e.name}</span>
+                      <span className="block text-sm text-[#53637a]">{[categoryName(e.category_id), e.type].filter((v) => v && v !== "-").join(", ")}</span>
+                      <span className="block text-xs text-[#64748b]">{e.district || "-"}, ID {e.id}</span>
+                    </span>
+                    <Pill value={e.status} />
+                  </label>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    {e.phone ? <a href={`tel:${e.phone}`} className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#fdecee] text-sm font-bold text-[#b31427]">Call</a> : <span />}
+                    <Btn onClick={() => openEdit(e)}>Edit</Btn>
+                    <Btn tone="danger" onClick={() => deleteInstitute(e.id)}>Delete</Btn>
                   </div>
-                </td>
-              </tr>
-            ))}
-            {!records.length && (
-              <tr>
-                <td className="px-4 py-4 text-[#64748b]" colSpan={8}>
-                  {loading ? "Loading..." : "No institutes found."}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Desktop table */}
+          <div className={`hidden overflow-x-auto rounded-2xl border border-[#e6eaf0] bg-white md:block ${loading ? "opacity-60" : ""}`}>
+            <table className="w-full min-w-[860px] text-sm">
+              <thead className="bg-[#f8fafc] text-[#64748b]">
+                <tr>
+                  <th className="w-12 px-4 py-3">{selectAll}</th>
+                  {["Institute", "Category", "Type", "Phone", "District", "Status"].map((label) => <th key={label} className="px-4 py-3 text-left font-bold">{label}</th>)}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {records.map((e, i) => (
+                  <tr key={e.id} style={delay(i)} className={`edu-rise border-t border-[#eef1f6] transition-colors ${selectedIds.includes(e.id) ? "bg-[#fff5f6]" : "hover:bg-[#fafbfd]"}`}>
+                    <td className="px-4 py-3 text-center"><input type="checkbox" className="h-5 w-5 accent-[#d51b31]" checked={selectedIds.includes(e.id)} onChange={toggle(e.id)} aria-label={`Select record ${e.id}`} /></td>
+                    <td className="px-4 py-3"><p className="font-bold text-[#172033]">{e.name}</p><p className="text-xs text-[#8390a4]">ID {e.id}</p></td>
+                    <td className="px-4 py-3">{categoryName(e.category_id)}</td>
+                    <td className="px-4 py-3">{e.type || "-"}</td>
+                    <td className="px-4 py-3">{e.phone || "-"}</td>
+                    <td className="px-4 py-3">{e.district || "-"}</td>
+                    <td className="px-4 py-3"><Pill value={e.status} /></td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2">
+                        <Btn onClick={() => openEdit(e)}>Edit</Btn>
+                        <Btn tone="danger" onClick={() => deleteInstitute(e.id)}>Delete</Btn>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
       <Pagination
         meta={meta}
         page={page}
@@ -281,131 +319,39 @@ export default function EducationPage({ token }) {
       />
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-4xl rounded-[18px] border border-[#dfe6ef] bg-white p-6 shadow-2xl shadow-slate-900/15 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold">{mode === "create" ? "Add Institute" : "Edit Institute"}</h3>
-              <button className="text-sm text-[#64748b]" onClick={() => setModalOpen(false)}>
-                Close
-              </button>
-            </div>
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <UserSelect
-                token={token}
-                label="Institute owner"
-                value={form.user_id}
-                onChange={(userId) => setForm({ ...form, user_id: userId })}
-              />
-              <ResourceSelect
-                token={token}
-                resource="education-categories"
-                label="Category"
-                value={form.category_id}
-                onChange={(categoryId) => setForm({ ...form, category_id: categoryId })}
-                placeholder="Search category"
-              />
-              <div className="md:col-span-2">
-                <label className="text-xs text-[#64748b]">Institute Name</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">Type</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.type}
-                  onChange={(e) => setForm({ ...form, type: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">Phone</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">Email</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">District</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.district}
-                  onChange={(e) => setForm({ ...form, district: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">Upazila</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.upazila}
-                  onChange={(e) => setForm({ ...form, upazila: e.target.value })}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="text-xs text-[#64748b]">Address</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.address}
-                  onChange={(e) => setForm({ ...form, address: e.target.value })}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="text-xs text-[#64748b]">Levels (comma separated)</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.levels}
-                  onChange={(e) => setForm({ ...form, levels: e.target.value })}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="text-xs text-[#64748b]">Mediums (comma separated)</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.mediums}
-                  onChange={(e) => setForm({ ...form, mediums: e.target.value })}
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="text-xs text-[#64748b]">Facilities (comma separated)</label>
-                <input
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.facilities}
-                  onChange={(e) => setForm({ ...form, facilities: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-[#64748b]">Status</label>
-                <select
-                  className="mt-1 w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                >
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-            </div>
-            <div className="mt-6 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={saveInstitute}>Save</Button>
-            </div>
+        <Sheet
+          wide
+          title={mode === "create" ? "Add Institute" : "Edit Institute"}
+          onClose={() => setModalOpen(false)}
+          footer={<>
+            <Btn onClick={() => setModalOpen(false)}>Cancel</Btn>
+            <Btn tone="primary" busy={saving} onClick={saveInstitute}>{mode === "create" ? "Add Institute" : "Save changes"}</Btn>
+          </>}
+        >
+          <Notice>{error}</Notice>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <UserSelect token={token} label="Institute owner" value={form.user_id} onChange={(userId) => setForm({ ...form, user_id: userId })} />
+            <ResourceSelect token={token} resource="education-categories" label="Category" value={form.category_id} onChange={(categoryId) => setForm({ ...form, category_id: categoryId })} placeholder="Search category" />
+            {field("name", "Institute Name", { wide: true })}
+            {field("type", "Type")}
+            {field("phone", "Phone", { type: "tel" })}
+            {field("email", "Email", { type: "email", wide: true })}
+            {field("district", "District")}
+            {field("upazila", "Upazila")}
+            {field("address", "Address", { wide: true })}
+            {field("levels", "Levels", { wide: true, hint: "Separate with commas" })}
+            {field("mediums", "Mediums", { wide: true, hint: "Separate with commas" })}
+            {field("facilities", "Facilities", { wide: true, hint: "Separate with commas" })}
+            <label className="block">
+              <span className="text-sm font-bold text-[#33415c]">Status</span>
+              <select className={`${inputClass} mt-1.5`} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </label>
           </div>
-        </div>
+        </Sheet>
       )}
-    </div>
+    </EducationShell>
   );
 }
-
