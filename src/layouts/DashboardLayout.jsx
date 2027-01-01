@@ -142,7 +142,7 @@ export default function DashboardLayout({
           </footer>}
         </div>
         {tourOnly && <nav aria-label="ট্যুর কন্ট্রোল" className="mobile-admin-nav md:hidden">
-          {[["dashboard", "ড্যাশবোর্ড", "⌂"], ["tours", "ট্যুর", "✈"], ["profile", "প্রোফাইল", "◯"]].map(([slug, label, icon]) => <button key={slug} type="button" onClick={() => onSelectModule?.({ slug })} className={activeKey === slug ? "is-active" : ""} aria-current={activeKey === slug ? "page" : undefined}><span className="text-xl leading-6" aria-hidden="true">{icon}</span><span>{label}</span></button>)}
+          {[["dashboard", "ড্যাশবোর্ড", "⌂"], ["tours", "ট্যুর", "✈"], ...(modules.some((item) => item.slug === "chat-tour") ? [["chat-tour", "চ্যাট", "☏"]] : []), ["profile", "প্রোফাইল", "◯"]].map(([slug, label, icon]) => <button key={slug} type="button" onClick={() => onSelectModule?.({ slug })} className={activeKey === slug ? "is-active" : ""} aria-current={activeKey === slug ? "page" : undefined}><span className="text-xl leading-6" aria-hidden="true">{icon}</span><span>{label}</span></button>)}
         </nav>}
         {!tourOnly && activeKey !== "education" && <MobileAdminNav modules={modules} activeKey={activeKey} onSelect={onSelectModule} onMenu={openDrawer} />}
       </main>

@@ -6,6 +6,7 @@ import { connectAdminLive } from "../lib/adminLive.js";
 import { formatShortDateTime } from "../lib/formatters.js";
 import BulkDeleteBar, { toggleSelectedId, toggleVisibleIds, visibleSelectionState } from "../components/BulkDeleteBar.jsx";
 import Button from "../components/Button.jsx";
+import { serviceChatSections } from "./services/serviceChatSections.js";
 const UsersPage = lazy(() => import("./UsersPage.jsx"));
 const StaffManagementPage = lazy(() => import("./StaffManagementPage.jsx"));
 const WorkersPage = lazy(() => import("./services/WorkersPage.jsx"));
@@ -16,6 +17,7 @@ const DiagnosticsPage = lazy(() => import("./services/DiagnosticsPage.jsx"));
 const HospitalsPage = lazy(() => import("./services/HospitalsPage.jsx"));
 const HotelsPage = lazy(() => import("./services/HotelsPage.jsx"));
 const ToursPage = lazy(() => import("./services/ToursPage.jsx"));
+const EventsPage = lazy(() => import("./services/EventsPage.jsx"));
 const TourStaffDashboard = lazy(() => import("./services/TourStaffDashboard.jsx"));
 const RestaurantsPage = lazy(() => import("./services/RestaurantsPage.jsx"));
 const PropertyPage = lazy(() => import("./services/PropertyPage.jsx"));
@@ -57,6 +59,7 @@ const SupportSettingsPage = lazy(() => import("./services/SupportSettingsPage.js
 const ReferralsPage = lazy(() => import("./services/ReferralsPage.jsx"));
 const SupportTicketsPage = lazy(() => import("./services/SupportTicketsPage.jsx"));
 const OrderSupportChatsPage = lazy(() => import("./services/OrderSupportChatsPage.jsx"));
+const ServiceChatsPage = lazy(() => import("./services/ServiceChatsPage.jsx"));
 const MapSettingsPage = lazy(() => import("./services/MapSettingsPage.jsx"));
 const AppVersionSettingsPage = lazy(() => import("./services/AppVersionSettingsPage.jsx"));
 const DeliveryIncomePage = lazy(() => import("./services/DeliveryIncomePage.jsx"));
@@ -87,7 +90,7 @@ function isTourOnlyStaff(admin) {
 function moduleSlugFromPath() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/admin";
   if (path === "/admin" || path === "/") return "dashboard";
-  if (path.startsWith("/admin/")) return normalizeModuleSlug(path.slice("/admin/".length));
+  if (path.startsWith("/admin/")) return normalizeModuleSlug(path.slice("/admin/".length).split("/")[0]);
   return "dashboard";
 }
 
@@ -110,6 +113,7 @@ const DEFAULT_ADMIN_MODULES = [
   { name: "Hospitals", slug: "hospitals", group_name: "Services", route: "/admin/hospitals" },
   { name: "Hotels", slug: "hotels", group_name: "Services", route: "/admin/hotels" },
   { name: "ট্যুর ও ট্রাভেলস", slug: "tours", group_name: "Services", route: "/admin/tours" },
+  { name: "ইভেন্ট ম্যানেজমেন্ট", slug: "events", group_name: "Services", route: "/admin/events" },
   { name: "Restaurants", slug: "restaurants", group_name: "Services", route: "/admin/restaurants" },
   { name: "Food Items", slug: "food-items", group_name: "Food Delivery", route: "/admin/food-items" },
   { name: "Food Categories", slug: "food-categories", group_name: "Food Delivery", route: "/admin/food-categories" },
@@ -991,6 +995,7 @@ export default function DashboardPage({ token, onLogout }) {
     const nextPath = next === "dashboard" ? "/admin" : `/admin/${next}`;
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, "", nextPath);
+      window.dispatchEvent(new Event("bholavashi:portal-navigate"));
     }
   };
 
@@ -1247,7 +1252,8 @@ export default function DashboardPage({ token, onLogout }) {
         setModules(allowed);
         const current = moduleSlugFromPath();
         if (!allowed.some((item) => item.slug === current)) {
-          const fallback = allowed.find((item) => item.slug === "dashboard")?.slug || allowed[0]?.slug || "dashboard";
+          const fallback = (current === "service-chats" ? allowed.find((item) => item.slug.startsWith("chat-"))?.slug : null)
+            || allowed.find((item) => item.slug === "dashboard")?.slug || allowed[0]?.slug || "dashboard";
           setActiveModuleState(fallback);
           window.history.replaceState({}, "", fallback === "dashboard" ? "/admin" : `/admin/${fallback}`);
         }
@@ -1351,6 +1357,7 @@ export default function DashboardPage({ token, onLogout }) {
     hospitals: HospitalsPage,
     hotels: HotelsPage,
     tours: ToursPage,
+    events: EventsPage,
     restaurants: RestaurantsPage,
     property: PropertyPage,
     education: EducationPage,
@@ -1388,6 +1395,7 @@ export default function DashboardPage({ token, onLogout }) {
     referrals: ReferralsPage,
     "support-tickets": SupportTicketsPage,
     "order-support-chats": OrderSupportChatsPage,
+    ...Object.fromEntries(Object.keys(serviceChatSections).map((slug) => [slug, ServiceChatsPage])),
     "app-version-settings": AppVersionSettingsPage,
     "ai-social": AiSocialAutomationPage,
     "delivery-income": DeliveryIncomePage,
@@ -1608,7 +1616,7 @@ export default function DashboardPage({ token, onLogout }) {
           )
         )}
 
-      {ServiceComponent && activeAllowed && <ServiceComponent key={activeModule === "profile" ? "profile" : `${activeModule}-${liveVersion}`} token={token} permissions={admin?.permissions || {}} isSuper={!!admin?.is_super} onUnauthorized={onLogout} />}
+      {ServiceComponent && activeAllowed && <ServiceComponent key={activeModule === "profile" || serviceChatSections[activeModule] ? activeModule : `${activeModule}-${liveVersion}`} token={token} permissions={admin?.permissions || {}} isSuper={!!admin?.is_super} onUnauthorized={onLogout} slug={activeModule} service={serviceChatSections[activeModule]?.service} title={serviceChatSections[activeModule]?.title} />}
     </DashboardLayout>
   );
 }

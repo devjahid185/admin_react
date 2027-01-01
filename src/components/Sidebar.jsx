@@ -54,7 +54,7 @@ const RULES = [
   [/^dashboard$/, "grid"], [/^analytics$/, "chart"], [/^profile$/, "user"], [/^users$/, "users"],
   [/staff|admins/, "shield"], [/^workers/, "work"], [/^businesses/, "store"], [/^marketplace/, "tag"],
   [/^jobs/, "file"], [/^doctors/, "heart"], [/^diagnostics/, "flask"], [/^hospitals/, "building"],
-  [/^hotels/, "bed"], [/^tours/, "plane"], [/^restaurants/, "utensils"], [/^property/, "home"],
+  [/^hotels/, "bed"], [/^tours/, "plane"], [/^events/, "sparkles"], [/^restaurants/, "utensils"], [/^property/, "home"],
   [/^education/, "book"], [/^blood/, "drop"], [/^courier/, "truck"], [/^car-rental/, "car"],
   [/^launches/, "boat"], [/^electricity/, "bolt"], [/^emergency/, "alert"], [/^news/, "news"],
   [/^notices|^notifications/, "bell"], [/^updates/, "refresh"], [/^faqs/, "help"],
@@ -63,7 +63,7 @@ const RULES = [
   [/telegram/, "plane"], [/^ai-social/, "sparkles"], [/^gas-/, "flame"], [/^medicine-/, "pill"],
   [/^food-/, "utensils"], [/market-shopping/, "cart"], [/referral/, "gift"], [/map|location/, "map"],
   [/^riders|rider-/, "bike"], [/app-version/, "phone"], [/^reviews/, "star"], [/^reports/, "flag"],
-  [/settings/, "settings"],
+  [/^chat-/, "chat"], [/settings/, "settings"],
 ];
 
 function iconFor(item) {
