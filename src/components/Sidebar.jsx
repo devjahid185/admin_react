@@ -120,8 +120,8 @@ export default function Sidebar({ modules = [], activeKey = "dashboard", onSelec
   return (
     <aside className={`sb flex h-full flex-col bg-white text-[#14171f] ${mobile ? "w-full" : "w-full"}`}>
       <div className="sb-rise flex items-center gap-3 px-5 pb-3 pt-5">
-        <div className="sb-logo grid h-[62px] w-[100px] shrink-0 place-items-center rounded-[14px] border border-[#e7e9ee] bg-white p-1">
-          <img src="/logo_bholavashi_landscape.png?v=20270101-1" alt="ভোলাবাসী" className="h-full w-full object-contain" />
+        <div className="sb-logo grid h-[62px] w-[100px] shrink-0 place-items-center">
+          <img src="/logo_bholavashi_landscape.png?v=20270102-1" alt="ভোলাবাসী" className="h-full w-full object-contain" />
         </div>
         <div className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-[#14171f]">ভোলাবাসী অ্যাডমিন</span>

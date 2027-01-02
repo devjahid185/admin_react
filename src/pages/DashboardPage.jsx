@@ -1093,7 +1093,7 @@ export default function DashboardPage({ token, onLogout }) {
       try {
         const notification = new Notification(title, {
           body: message,
-          icon: "/favicon_bholavashi.png?v=20270101-1",
+          icon: "/favicon_bholavashi.png?v=20270102-1",
           tag: `bholavashi-admin-${primary.key}`,
           requireInteraction: true,
         });
