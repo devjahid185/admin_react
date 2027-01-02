@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest, apiUpload } from "../../lib/api.js";
 import Button from "../../components/Button.jsx";
 import ImageUploadPreview from "../../components/ImageUploadPreview.jsx";
@@ -38,6 +38,9 @@ export default function NotificationsPage({ token, onUnauthorized }) {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [imageFile, setImageFile] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState("");
+  const mediaInput = useRef(null);
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState("");
   const [notifications, setNotifications] = useState([]);
@@ -59,8 +62,18 @@ export default function NotificationsPage({ token, onUnauthorized }) {
 
   const canSend = useMemo(() => {
     if (target === "user" && !selectedUser) return false;
-    return Boolean(title.trim() || message.trim() || imageFile);
-  }, [target, selectedUser, title, message, imageFile]);
+    return Boolean(title.trim() || message.trim() || imageFile || videoFile);
+  }, [target, selectedUser, title, message, imageFile, videoFile]);
+
+  useEffect(() => {
+    if (!videoFile) {
+      setVideoPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(videoFile);
+    setVideoPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [videoFile]);
 
   const loadNotifications = async () => {
     setLoadingList(true);
@@ -196,6 +209,9 @@ export default function NotificationsPage({ token, onUnauthorized }) {
     setError("");
 
     try {
+      if (videoFile && (!videoFile.name.toLowerCase().endsWith(".mp4") || videoFile.size > 50 * 1024 * 1024)) {
+        throw new Error("Choose an MP4 video up to 50 MB.");
+      }
       const formData = new FormData();
       formData.append("target", target);
       if (target === "user" && selectedUser) {
@@ -204,12 +220,15 @@ export default function NotificationsPage({ token, onUnauthorized }) {
       if (title.trim()) formData.append("title", title.trim());
       if (message.trim()) formData.append("message", message.trim());
       if (imageFile) formData.append("image", imageFile);
+      if (videoFile) formData.append("video", videoFile);
 
       const res = await apiUpload("/admin/notifications/send", { token, formData });
       setStatus(res?.message || "Notification sent.");
       setTitle("");
       setMessage("");
       setImageFile(null);
+      setVideoFile(null);
+      if (mediaInput.current) mediaInput.current.value = "";
       if (target === "user") {
         setUserSearch("");
         setSelectedUser(null);
@@ -471,7 +490,7 @@ export default function NotificationsPage({ token, onUnauthorized }) {
           <div>
             <h2 className="text-lg font-semibold text-[#101827]">Send notification</h2>
             <p className="text-sm text-[#64748b]">
-              Title, message, or image can be sent. Image-only notifications are supported.
+              Title, message, image, or video can be sent. The media appears inside the app notification page.
             </p>
           </div>
         </div>
@@ -549,10 +568,16 @@ export default function NotificationsPage({ token, onUnauthorized }) {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
+            <label className="block text-xs font-semibold text-[#64748b]">Attach an image or video</label>
             <input
+              ref={mediaInput}
               type="file"
-              accept="image/*"
-              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              accept="image/jpeg,image/png,image/webp,video/mp4"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setImageFile(file && file.type.startsWith("image/") ? file : null);
+                setVideoFile(file && !file.type.startsWith("image/") ? file : null);
+              }}
               className="w-full rounded-[14px] border border-[#dfe6ef] px-3 py-2 text-sm"
             />
             <ImageUploadPreview
@@ -560,8 +585,17 @@ export default function NotificationsPage({ token, onUnauthorized }) {
               label="Notification image preview"
               hint="JPG, PNG or WebP up to 4 MB. The server automatically optimizes it for push notifications."
               heightClass="h-36"
-              onClear={() => setImageFile(null)}
+              onClear={() => { setImageFile(null); if (mediaInput.current) mediaInput.current.value = ""; }}
             />
+            {videoPreviewUrl && (
+              <div className="space-y-2 rounded-[14px] border border-[#dfe6ef] p-3">
+                <video src={videoPreviewUrl} controls playsInline className="max-h-52 w-full rounded-lg bg-black object-contain" />
+                <div className="flex items-center justify-between text-xs text-[#64748b]">
+                  <span>{videoFile?.name} · MP4, up to 50 MB</span>
+                  <button type="button" onClick={() => { setVideoFile(null); if (mediaInput.current) mediaInput.current.value = ""; }} className="font-semibold text-red-700">Remove</button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -592,6 +626,7 @@ export default function NotificationsPage({ token, onUnauthorized }) {
               <tr>
                 <th className="text-left px-3 py-2 md:px-4">Title</th>
                 <th className="text-left px-3 py-2 md:px-4">Message</th>
+                <th className="text-left px-3 py-2 md:px-4">Media</th>
                 <th className="text-left px-3 py-2 md:px-4">User</th>
                 <th className="text-left px-3 py-2 md:px-4">Sent</th>
               </tr>
@@ -601,13 +636,17 @@ export default function NotificationsPage({ token, onUnauthorized }) {
                 <tr key={n.id} className="border-t border-[#edf1f6]">
                   <td className="px-3 py-2 md:px-4">{n.title || "-"}</td>
                   <td className="px-3 py-2 md:px-4">{n.message || "-"}</td>
+                  <td className="px-3 py-2 md:px-4">
+                    {n.image_url ? <img src={n.image_url} alt="Notification" className="h-16 w-20 rounded-lg object-cover" /> :
+                      n.data?.video_url ? <video src={n.data.video_url} controls preload="metadata" className="h-20 w-28 rounded-lg bg-black object-cover" /> : "-"}
+                  </td>
                   <td className="px-3 py-2 md:px-4">{n.user?.name || n.user_id || "-"}</td>
                   <td className="px-3 py-2 md:px-4">{formatDateTime(n.created_at)}</td>
                 </tr>
               ))}
               {!notifications.length && (
                 <tr>
-                  <td className="px-4 py-4 text-[#64748b]" colSpan={4}>
+                  <td className="px-4 py-4 text-[#64748b]" colSpan={5}>
                     {loadingList ? "Loading..." : "No notifications found."}
                   </td>
                 </tr>
