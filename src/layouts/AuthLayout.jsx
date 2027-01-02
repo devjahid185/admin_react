@@ -47,7 +47,7 @@ export default function AuthLayout({ title, subtitle, children }) {
             <div className="auth-rise mb-8 flex items-center gap-3 md:hidden">
               <LogoMark />
               <div>
-                <img src="/logo_bholavashi_landscape.png" alt="Bholabashi" className="h-8 object-contain" />
+                <p className="text-sm font-semibold text-[#14171f]">ভোলাবাসী অ্যাডমিন</p>
                 <p className="text-sm text-[#667085]">Secure Admin Console</p>
               </div>
             </div>
